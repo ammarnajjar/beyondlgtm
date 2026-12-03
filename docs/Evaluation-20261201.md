@@ -615,7 +615,7 @@ The product is organized as courses, each containing levels. Completing a level 
 
 ### Estimated MVP effort: 80-100 development hours.
 
-The initial product should validate demand for realistic engineering challenges through a flat challenge runner with course/level progression, not a multi-pass state machine. Focus on the core loop: present evidence, collect investigation steps, evaluate findings, provide structured feedback — repeated across 2-4 sequential steps per challenge.
+The initial product should validate demand for realistic engineering challenges through a flat challenge runner with course/level progression, not a multi-pass state machine. Focus on the core loop: present evidence, collect investigation steps, evaluate findings, provide structured feedback - repeated across 2-4 sequential steps per challenge.
 
 **Timeline:** 5-7 weeks at 15 hours per week. Well within a 90-day window.
 
@@ -656,7 +656,7 @@ Without the multi-pass spiral, each scenario is a single, self-contained challen
 
 One scenario = one post. This is simpler than the spiral but also has less inherent repeat engagement. The trade-off is acceptable: simpler to build, simpler to author, faster to validate demand. The product's retention mechanism is the course structure, not the distribution format.
 
-The layered depth (technical → architectural → human) lives inside each challenge as natural step progression, not as separate gated passes. Step 1 reveals symptoms. Step 2 reveals root cause and downstream effects. Step 3 reveals the human/leadership layer. But users experience all steps within a single challenge flow — no "Pass 2" gating, no catch-up logic, no dependency chains.
+The layered depth (technical → architectural → human) lives inside each challenge as natural step progression, not as separate gated passes. Step 1 reveals symptoms. Step 2 reveals root cause and downstream effects. Step 3 reveals the human/leadership layer. But users experience all steps within a single challenge flow - no "Pass 2" gating, no catch-up logic, no dependency chains.
 
 ### Why This Works
 
@@ -945,7 +945,7 @@ Build a browser-based engineering practice platform for developing technical jud
 
 Not another LeetCode. Not another AI interview chatbot. Not another video course.
 
-A platform where engineers practice reviewing, debugging, designing, investigating, and making consequential technical decisions — structured as courses with sequential levels that unlock upon completion. The progress bar and level grid create a compulsion to continue, replacing the need for complex state machines or multi-pass gating.
+A platform where engineers practice reviewing, debugging, designing, investigating, and making consequential technical decisions - structured as courses with sequential levels that unlock upon completion. The progress bar and level grid create a compulsion to continue, replacing the need for complex state machines or multi-pass gating.
 
 The strongest candidate discussed so far, given the founder's background and the original startup objectives of a bootstrapped, self-service, solo-founder business.
 
@@ -1005,7 +1005,7 @@ Domain and trademark | See Section 23b | See below | Partially done
 
 **Recommended action:** Perform manual trademark searches on EUIPO (euipo.europa.eu) and USPTO (tmsearch.uspto.gov) for "BeyondLGTM" and common variations in Class 41 (education and training services) and Class 9 (software). This takes approximately 20 minutes. The cost of missing a conflicting trademark is significantly higher than the time cost of checking.
 
-**Risk assessment:** BeyondLGTM is a common English phrase used in leadership coaching, which may actually work in its favor — the name is familiar, not invented, and unlikely to have a single strong trademark claim. However, a coaching or training company may hold a relevant trademark. The compound phrase structure reduces but does not eliminate trademark risk.
+**Risk assessment:** BeyondLGTM is a common English phrase used in leadership coaching, which may actually work in its favor - the name is familiar, not invented, and unlikely to have a single strong trademark claim. However, a coaching or training company may hold a relevant trademark. The compound phrase structure reduces but does not eliminate trademark risk.
 
 **Trademark check (completed 2026-12-01):** EUIPO search for "BeyondLGTM" in Class 41 and Class 9 returned no results. USPTO search not yet performed.
 
@@ -1303,7 +1303,7 @@ Reaching 8+ requires evidence on at least 4 of these 7 milestones before committ
 
 **Net changes:** +1.0 for technical feasibility and solo-founder suitability. −1.0 for distribution feasibility. Overall +0.5.
 
-The score increases from 7.5 to 8.0 because the flat runner + course structure eliminates the spiral's development complexity and cadence pressure — two of the original's biggest risks — while retaining the core value proposition. The distribution trade-off (one post per scenario instead of three) is the right move for speed-to-validation.
+The score increases from 7.5 to 8.0 because the flat runner + course structure eliminates the spiral's development complexity and cadence pressure - two of the original's biggest risks - while retaining the core value proposition. The distribution trade-off (one post per scenario instead of three) is the right move for speed-to-validation.
 
 ## 30. Go/No-Go Evaluation
 
@@ -1317,7 +1317,7 @@ This is a 7.6/10 idea by the scorecard, rounded to 8.0. The case for proceeding 
 
 ### Market: Go
 
-The market for engineering assessment is real. Eight+ competitors are charging money. Cla64 and CodeSparring are bootstrapped solo founders — this proves technical feasibility and that the market can sustain a solo-builder product. After Syntax and Tradeoff are positioning in this exact space. No one is winning decisively, which means there is room for another entrant with better content and better timing.
+The market for engineering assessment is real. Eight+ competitors are charging money. Cla64 and CodeSparring are bootstrapped solo founders - this proves technical feasibility and that the market can sustain a solo-builder product. After Syntax and Tradeoff are positioning in this exact space. No one is winning decisively, which means there is room for another entrant with better content and better timing.
 
 The core insight is sound: AI makes code generation easy; verification and judgment are the new scarcity. This trend accelerates with each model improvement. Being early is an advantage, not a disadvantage.
 
@@ -1325,7 +1325,7 @@ The core insight is sound: AI makes code generation easy; verification and judgm
 
 The flat runner + course structure is the right scope. It eliminates the spiral state machine's 20% overhead (pass-gating, catch-up flows, cross-pass dependency logic, per-pass analytics) while keeping the core retention mechanism: sequential completion creates a compulsion to continue. Duolingo works because of this mechanic. The same mechanic, applied to engineering challenges, is sufficient for v1.
 
-Two scenarios at launch is enough. A single scenario is too few. Two is the minimum that lets you validate demand across two different judgment dimensions (incident triage + code review). Four or more is premature — you need real user data before committing that much content effort.
+Two scenarios at launch is enough. A single scenario is too few. Two is the minimum that lets you validate demand across two different judgment dimensions (incident triage + code review). Four or more is premature - you need real user data before committing that much content effort.
 
 ### Distribution: Acceptable (not great, but acceptable)
 
@@ -1341,7 +1341,7 @@ The course structure is the retention driver. Users who complete Level 1 will wa
 
 The risk is that Level 1 is so compelling that users get their satisfaction from a single challenge and never buy a pack. The free scenario at the start of the first course mitigates this: it demonstrates value without creating a "good enough" trap because the free scenario is one challenge within a multi-challenge course. After finishing it, the natural question is "what comes next?"
 
-Monetization risk is real but manageable: the €29 one-time purchase is a low-friction price for senior engineers. It is less than a single hour of senior engineering salary. The comparison is "this costs less than my coffee budget this month" — acceptable for professionals.
+Monetization risk is real but manageable: the €29 one-time purchase is a low-friction price for senior engineers. It is less than a single hour of senior engineering salary. The comparison is "this costs less than my coffee budget this month" - acceptable for professionals.
 
 ### Risks: Managed
 
