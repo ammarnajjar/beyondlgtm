@@ -244,7 +244,7 @@ All four models (DeepSeek, Luna, Haiku, Qwen) returned 8/8 valid JSON in the tou
 
 | Environment | Provider | Model | Rate limit | Purpose |
 |---|---|---|---|---|
-| **Local dev** | Local model server | Any local model | None (localhost) | Prompt engineering, JSON parsing validation, rubric iteration |
+| **Local dev** | `localhost:8000` | Any local model | None | Prompt engineering, JSON parsing validation, rubric iteration |
 | **Testing** | OpenRouter free tier | `:free` models | 50 req/day (free), 1,000/day after $10 purchase | Prompt quality validation with better models than local |
 | **Production** | DeepInfra | DeepSeek V4.1 Flash | Per plan limits | Real user evaluations |
 
@@ -252,7 +252,7 @@ All four models (DeepSeek, Luna, Haiku, Qwen) returned 8/8 valid JSON in the tou
 - Calls an OpenAI-compatible endpoint on localhost
 - Zero cost, no API key
 - 5-10s response time vs 2-5s for cloud models
-- Model choice: `qwen2.5:14b` (best structured output, 8GB RAM), `llama3.3:8b` (fastest, 6GB RAM)
+- Port: `localhost:8000`
 - **Limitation:** Local models are weaker at complex rubrics. Validate scoring quality, not just JSON parsing, against OpenRouter or DeepInfra.
 
 **Testing (`AI_PROVIDER=openrouter`):**
@@ -298,7 +298,7 @@ export async function evaluate(
 ```
 # .env.local - local dev
 AI_PROVIDER=local
-LOCAL_BASE_URL=http://localhost:11434/v1  # or your local model server URL
+LOCAL_BASE_URL=http://localhost:8000/v1  # local OpenAI-compatible endpoint
 
 # .env.test - OpenRouter free tier
 AI_PROVIDER=openrouter
