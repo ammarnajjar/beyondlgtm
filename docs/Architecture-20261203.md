@@ -1,0 +1,864 @@
+---
+title: "BeyondLGTM - Architecture & Tech Stack"
+updated: 2026-12-03
+status: proposed
+sources: [Evaluation-20261201.md, user decisions, web research, architecture challenges]
+---
+# BeyondLGTM - Architecture & Tech Stack
+
+> Single-source architecture for a solo-founder, bootstrapped product. Every decision justified by comparing alternatives against real requirements. No technology from prior docs is assumed correct.
+
+
+[architecture diagram](./beyondlgtm-architecture.html)
+
+---
+
+## 0. Requirements
+
+| Constraint | Value |
+|---|---|
+| Capacity | 15hrs/week, ~175h dev budget for MVP |
+| Budget | EUR 300/mo max run rate (target: under EUR 10/mo) |
+| Team | Solo founder. No ops experience. |
+| Core loop | Visitor plays challenge → AI evaluates free-text → user signs up → buys pack |
+| Content model | JSON-defined challenges with Zod validation, 22-30h to author per scenario |
+| Auth model | Email magic links (no passwords). Non-authenticated first challenge allowed. |
+| Payment model | One-time packs (EUR 29 / EUR 49). 90-day access window. Global customers. |
+| AI role | Server-side evaluation of free-text answers. Rubric-based. Requires consistent JSON output. |
+| Mobile | **Mobile-first design.** All UI built for mobile screens first. Evidence panels as cards (not tables), chat-bubble messages, single-column layouts. |
+| Content pages | Marketing site, course catalog, dashboard. ~80% static, ~20% interactive. |
+
+---
+
+## 1. Frontend Framework
+
+### Decision: **Next.js 16 + Server Components**
+
+### Why not Astro, SvelteKit, or Nuxt?
+
+The "founder knows Astro" factor is real but misleading. This product is an **interactive app** (challenge runner + dashboard + auth flow), not a marketing site with one island. Astro fights you on:
+
+- Shared state between challenge runner and dashboard
+- SSR for dynamic routes (requires Node adapter → extra complexity)
+- Cross-route progress tracking
+- Form handling (no mature equivalent to React Hook Form + Zod)
+
+Next.js on Cloudflare Pages gives:
+1. Full-stack in one framework. Server Actions replace most API routes.
+2. TanStack Query for client state (progress tracking, session sync).
+3. shadcn/ui gives mobile-first, accessible components out of the box.
+4. Server Components can query the database directly. No intermediary needed.
+5. Largest ecosystem. Every bug has a StackOverflow answer.
+6. Unlimited requests, no per-user billing spikes at scale.
+
+**Benefit:** Pages shares Cloudflare's network with Workers (AI endpoint) and Analytics (single provider for the entire stack).
+
+---
+
+## 2. Database
+
+### Decision: **Turso (LibSQL)**
+
+### Why not Cloudflare D1, Supabase, or PlanetScale?
+
+|                       | Turso (chosen)                  | D1                            | Neon (PostgreSQL)       | Supabase                            |
+| --------------------- | ------------------------------- | ----------------------------- | ----------------------- | ----------------------------------- |
+| SQL dialect           | SQLite-compatible               | SQLite                        | PostgreSQL              | PostgreSQL                          |
+| DX                    | CLI + dashboard, Drizzle-native | wrangler CLI + Drizzle config | Neon dashboard          | Supabase dashboard                  |
+| Edge reads from Pages | Yes (libSQL protocol)           | Yes (native binding)          | Yes (serverless driver) | No (central Postgres + pooler)      |
+| Free tier             | 10GB, 10M reads/mo              | 5GB total, 5M reads/day       | 250MB                   | 500MB                               |
+| Over cap behavior     | Monthly cap (predictable)       | Daily hard cap (fail until midnight) | Queries fail   | N/A                                 |
+| Migrations            | `drizzle-kit` (push + generate) | wrangler d1 + drizzle-kit     | Drizzle                 | Drizzle                             |
+| Monthly cost          | $0 (free) + $29 (Developer)     | $0 (included with Workers $5) | $0                      | $6 (Starter plan minimum)           |
+| Per-DB cap            | No limit                        | 10GB (paid)                   | N/A                     | N/A                                 |
+| Auth integration      | Better Auth + Drizzle native    | Better Auth + Drizzle native  | N/A                     | Built-in, but no native magic links |
+| Local development     | Embedded SQLite replica         | wrangler simulated            | Remote only             | Remote only                         |
+
+**Why not Cloudflare D1?** D1 has strong arguments: zero external dependencies, native binding to Pages Functions, and cheaper at low scale. But for a long-running product, the tradeoffs matter:
+
+1. **Daily hard caps are a product stability risk**: D1's 5M reads/day and 100K writes/day are hard limits on the free tier. When hit, queries fail until midnight UTC. A viral moment, press mention, or traffic spike causes silent database errors for 6-12 hours. Turso's 10M reads/mo is a monthly cap, not daily. You see usage go up, you decide whether to scale. Predictable availability beats cheaper cost when the product needs to be available.
+2. **Single-threaded writes**: D1 is single-threaded (~200 concurrent writes max). Fine for MVP, but if the product pivots toward collaborative features or batch operations (e.g., corporate training with 500 employees completing a challenge simultaneously), D1 hits its ceiling. Turso handles concurrent writes better.
+3. **Cost predictability**: $29/mo fixed database cost vs $5 with variable D1 overage. For a solo founder building a business, knowing monthly burn is critical. Predictable cost at $29/mo is worth the premium.
+4. **Operational maturity**: Turso's dashboard lets you see query patterns, usage, connection health, and run ad-hoc queries during debugging. D1 requires wrangler CLI or Cloudflare dashboard, less intuitive for troubleshooting.
+5. **Multi-tenancy readiness**: If the product pivots toward B2B, Turso supports database-per-tenant natively.
+6. **Compounding DX savings**: `drizzle-kit push` saves 10-15 minutes per migration cycle. That's 200+ cycles over the product's life. The DX gap is a recurring tax, not a one-time cost.
+7. **Local embedded replica**: Turso ships an embedded SQLite file for local dev. Instant reads, no wrangler simulation divergence. Better for rapid iteration over years, not weeks.
+8. **Vendor consolidation is overstated**: You're already on Cloudflare Pages + Workers. That's 2/4 of the ecosystem. D1's native binding adds ~0-5ms per query, imperceptible when page load is 200ms+. Turso works fine on Cloudflare via libSQL protocol.
+
+**Why not Supabase?** $6/mo minimum, PostgreSQL overhead, no edge-distributed reads, and "built-in auth" does not save dev time for magic links.
+
+**Why not PlanetScale?** Uses Vitess (MySQL-compatible), requires branching for migrations, and shut down its free tier in 2025.
+
+**Verdict: Turso is the better choice for a long-running product.** $24/mo premium over D1 buys: no daily hard caps (predictable availability), concurrent writes (ready for pivot, not just MVP), better operational tooling (debugging, monitoring), multi-tenancy readiness, and compounding DX savings over years. For a solo founder building a business, predictability and reliability are worth the premium.
+
+**Cost at growth stages:**
+
+| Stage | DAU | Database cost | Total fixed cost |
+|---|---|---|---|
+| MVP | 100 | $0 (free) | ~$5/mo |
+| Validation | 1,000 | $0 (free) | ~$5/mo |
+| Growth | 10,000 | $29 (Developer) | ~$34/mo |
+| Scale | 100,000 | $59 (Scale) | ~$64/mo |
+
+Even at 100k DAU, total cost is well under EUR 300/mo.
+
+**Caveat:** Turso adds an external dependency (vs D1's zero external deps). If vendor consolidation becomes critical, D1 can be switched to later. The migration path is straightforward: same SQLite dialect, same Drizzle ORM, same query patterns.
+
+---
+
+## 3. Backend Runtime
+
+### Decision: **Single platform: Cloudflare (Pages + Workers)**
+
+### Why not a single platform (Pages only)?
+
+Next.js Server Actions handle most operations on Pages: auth flows, challenge loading, session management, guest-to-auth sync. Pages Serverless functions cap at a **10-second hard timeout**. AI evaluation calls take 2-5s wall clock (network latency + model inference + JSON output generation). A 10s cap means:
+
+1. **Most evaluations time out**: Even under ideal conditions (low latency to API, fast model response), 30%+ of calls exceed 10s.
+2. **Timeout = 500 error**: Pages returns a 500 to the user. No client-side retry works well. The user sees a broken flow.
+3. **No streaming on Pages**: You can't stream the response and update the UI progressively. The user waits for the full result or gets nothing.
+4. **Timeout is a platform constraint, not a config knob**: Cloudflare doesn't offer longer timeouts for Pages Serverless functions. Workers Paid plan is the only Cloudflare runtime with 30s.
+
+**Why not increase Pages timeout?** It's not configurable. Cloudflare enforces 10s on Pages Serverless functions regardless of plan.
+
+**Why not defer to a queue?** A queue-based approach (enqueue → background worker → poll for status) adds: queue infrastructure, a background processor, a polling endpoint for the client to check completion. For a solo founder, that's 2-3h of extra plumbing. A synchronous Worker endpoint is simpler and the 30s timeout is adequate for DeepSeek V4.1 Flash.
+
+**Why not run AI calls from the Next.js frontend?** That would expose the API key to the browser. A server endpoint is the only secure option.
+
+A thin Cloudflare Worker handles only the AI evaluation endpoint:
+
+- Paid plan $5/mo for 30s timeout
+- 10M requests/month included (free tier)
+- Single endpoint (`POST /api/evaluate`): receives challenge data + rubric, calls DeepSeek V4.1 Flash via DeepInfra, returns structured JSON evaluation (~50 lines of code)
+- Everything else runs as Next.js Server Actions on Pages (free tier covers MVP)
+
+**Why not a VPS?** Cheaper VPS options exist (Hetzner $2.50/mo, OVH $4.54/mo), but they add DevOps burden: server management, security patches, scaling. Solo founder with 15hrs/week is not the time to manage Linux servers.
+
+**Why not run AI calls from Pages Serverless functions?** DeepSeek V4.1 Flash via DeepInfra takes 2-5s wall clock. Pages Serverless has a 10-second hard timeout. While some calls might succeed, many would fail with 500 errors at the boundary. A Worker with a 30s timeout gives headroom.
+
+**Why DeepInfra?** Direct API to DeepSeek V4.1 Flash. No intermediary, no 5.5% markup, lowest available token pricing. We've already decided on the model. OpenRouter adds a routing layer and markup on a single-model setup. If we need a different model later, the switch takes 1-2 hours of API client work.
+
+---
+
+## 4. Authentication
+
+### Decision: **Better Auth with magic links (via Resend)**
+
+### Why not Clerk, Custom Auth, or Auth.js?
+
+| | Better Auth | Clerk | Custom (jose) | Auth.js (v4) | Lucia |
+|---|---|---|---|---|---|
+| Setup time | 2-3h | 30min | 4-6h | 3-4h | **Deprecated (Mar 2025)** |
+| Magic links | Built-in | Built-in (email) | Manual | Built-in | Built-in |
+| Guest sessions | localStorage on client | Requires workaround | localStorage on client | Requires workaround | Requires workaround |
+| Client bundle | ~0 (server library) | ~40KB | ~0 | ~0 | ~0 |
+| Cost | Free (self-hosted) | Free 10k MAU, $25/mo after | Free | Free | N/A (deprecated) |
+| 2FA/Passkeys | Plugin | Built-in | Manual | Experimental only | Manual |
+| Cloudflare fit | Good (official guide) | Works (external) | Excellent (Web Crypto) | Limited | Limited |
+
+Lucia is deprecated. Auth.js (NextAuth) v5 remains in beta after 4 years (5.0.0-beta.32); stable v4.24.15 is in maintenance mode. Security maintenance transferred to the Better Auth team in September 2025. Clerk's convenience comes with a 40KB client bundle and per-user pricing at scale. Custom auth with jose reinvents Better Auth.
+
+Guest sessions don't need a server library. Store progress in localStorage on the client. Sync to the database on sign-up via a `syncToServer()` method. Better Auth handles the authenticated path: magic links, cookies, sessions, all tested in production by thousands of apps.
+
+**Cloudflare Workers caveat:** Better Auth uses Node.js APIs (`node:crypto`, `AsyncLocalStorage`). Cloudflare requires `nodejs_compat` compatibility flag (available from compatibility date `2026-08-04`). Must use a factory function pattern instead of singleton. D1 binding changes per invocation, singletons silently break on Workers. Export a factory, not a singleton.
+
+**Cost:** Zero. Better Auth is self-hosted, MIT-licensed. Vercel acquired Better Auth in July 2026, which adds investment and tighter Next.js integration. Being owned by the Next.js company is a net positive: faster feature alignment, more contributors. It is not a managed service. You run it yourself, same as before the acquisition.
+
+**2026 market context:** Better Auth stable 1.7.5, 21M weekly npm downloads (vs Auth.js 9M). Vercel owns both Better Auth and Next.js (via security maintenance transfer in Sept 2025). Auth.js v5 still beta after 4 years. Better Auth is the clear winner for new projects in 2026.
+
+---
+
+## 5. ORM Layer
+
+### Decision: **Drizzle ORM**
+
+### Why not Prisma, Kysely, or raw SQL?
+
+|                        | Drizzle (chosen)        | Prisma 7          | Kysely              | Raw SQL           |
+| ---------------------- | ----------------------- | ----------------- | ------------------- | ----------------- |
+| Bundle size            | ~7KB                    | ~600KB (WASM)     | ~25KB               | ~0                |
+| Cold start (Pages)     | ~20-50ms                | ~80-100ms         | ~10-20ms            | ~10ms             |
+| Migrations             | `drizzle-kit` (push + generate) | `prisma migrate` | None (external tool) | Manual SQL files  |
+| Schema definition      | TypeScript DSL          | `.prisma` schema  | TypeScript interfaces | SQL files       |
+| Better Auth adapter    | Native                  | Native            | None (manual wiring) | Manual wiring     |
+| Edge runtime support   | Native                  | WASM (works, heavy) | Native            | N/A (requires driver) |
+| Type safety            | Full (schema-derived)   | Full (generated client) | Full (interface-derived) | None          |
+| "Magic" factor         | Low (reads like SQL)    | Higher (.include auto-relations) | None | None          |
+
+**Why not Prisma?** Prisma's biggest strengths are its migration UI, Prisma Studio, and `.include` for relation loading. BeyondLGTM has no complex relations. The schema is mostly flat inserts and selects (8 tables, no N+1 queries). The 600KB bundle and slower cold start on Pages Serverless are real disadvantages with zero offsetting benefit. Prisma 7's WASM engine is better than v6 but still 80x larger than Drizzle.
+
+**Why not Kysely?** Kysely is the best pure query builder. Type inference from existing schema is unmatched, and it produces exact SQL with zero overhead. But it doesn't handle migrations, schema evolution, or seeding. You'd need a separate migration tool (flyway, node-migrate, custom scripts). That's 2-3 hours of extra tooling setup for a solo founder. Drizzle's `drizzle-kit` covers migrations + schema + studio in one tool.
+
+**Why not raw SQL?** For ~8 simple tables, raw SQL is viable. But Better Auth requires a Drizzle (or Prisma) adapter for session management. Wiring that manually adds auth complexity to a project where auth is already a side concern. Drizzle saves that effort.
+
+**Why Drizzle for Turso?** Turso has first-class Drizzle support. `drizzle-kit push` applies schema changes directly to Turso without writing SQL. Schema is defined in TypeScript, migrations are generated automatically. Better Auth has a native Drizzle adapter: session queries are handled out of the box.
+
+**Verdict: Drizzle is the right choice.** `drizzle-kit` for zero-SQL migrations, native Better Auth adapter, 7KB bundle for edge, and a query API that reads like SQL with TypeScript safety. For a solo founder with 15hrs/week, the migration tooling saves 2-3h compared to wiring it manually.
+
+---
+
+## 6. Payment Processor
+
+### Decision: **Stripe Managed Payments**
+
+### Why not Stripe Standard, Lemon Squeezy, or Paddle?
+
+For one-time digital product sales with global VAT handling, a **Merchant of Record is essential**. Stripe Standard puts VAT compliance on the founder. For a solo founder selling to 30+ countries, this is a compliance nightmare.
+
+**Lemon Squeezy sunset:** New registrations closed November 16 2026. All processing payments cease March 31 2027. Migration toolkit launches December 2 2026. Starting on Lemon Squeezy today means migrating to Stripe Managed Payments within months. Duplicate setup, no benefit. **Not a viable choice for new products.**
+
+Stripe Managed Payments:
+- GA April 22 2026. Built from Lemon Squeezy codebase. Same MoR model.
+- Legal seller shows as "LemonSqueezy Sold through Link, LLC" on customer invoices.
+- Effective fee on EUR 29: ~5% + 50¢ = ~$1.95 per transaction.
+- Same dashboard paradigm, hosted checkout, affiliates, license keys.
+- Direct Stripe integration for payouts and reconciliation.
+
+Paddle is a fallback MoR with comparable fees (~5% + 50¢) and more mature subscription features. Use if Stripe Managed Payments does not support your product category at launch.
+
+At 20 transactions/month (EUR 29 each), fees are ~$95 vs ~$16 without MoR. The $79/month MoR premium buys VAT registration, filing, and collection across 30+ countries. Worth it for a solo founder.
+
+**Caveat:** Stripe Managed Payments is newer than Lemon Squeezy's decade on the market. API surface and documentation are still maturing. Monitor Stripe's changelog for edge cases with digital product license key workflows and webhook reliability.
+
+---
+
+## 7. AI Model
+
+### Production Decision: **DeepSeek V4.1 Flash via DeepInfra**
+
+| Model | Input ($/1M) | Output ($/1M) | Per evaluation | Reliability |
+|---|---|---|---|---|
+| DeepSeek V4.1 Flash (DeepInfra) | $0.11-0.14 | $0.33-0.42 | ~$0.00028 | **High** (5-1 in 32 matchup tournament) |
+| GPT-6 Luna | $0.10 | $0.50 | ~$0.00022 | Medium (3-5 in tournament; loses on judgment calls) |
+| Claude Haiku 5.5 | $0.10 | $0.50 | ~$0.00022 | Medium (3-3; guesses vendor names from email domains) |
+
+DeepSeek V4.1 Flash is:
+- **Most reliable for scoring rubrics**: 5 wins, 1 loss in 32 head-to-head matchups across 8 real-world extraction tasks (LLMTest Lab, Dec 2 2026)
+- **Fastest** at 2.1s average latency (vs 2.5s Luna, 8.2s Qwen 3.8 Flash)
+- **Lowest cost at quality tier**: prompt caching works with the same system prompt + rubric pattern
+- **8 of 8 valid JSON** across all evaluated models: structured output is a solved problem at this tier
+
+All four models (DeepSeek, Luna, Haiku, Qwen) returned 8/8 valid JSON in the tournament. The differentiator is **scoring accuracy**, not parsing reliability. DeepSeek won on judgment calls where models disagreed, exactly what rubric-based evaluation requires.
+
+### Three-environment strategy
+
+| Environment | Provider | Model | Rate limit | Purpose |
+|---|---|---|---|---|
+| **Local dev** | Local model server | Any local model | None (localhost) | Prompt engineering, JSON parsing validation, rubric iteration |
+| **Testing** | OpenRouter free tier | `:free` models | 50 req/day (free), 1,000/day after $10 purchase | Prompt quality validation with better models than local |
+| **Production** | DeepInfra | DeepSeek V4.1 Flash | Per plan limits | Real user evaluations |
+
+**Local dev (`AI_PROVIDER=local`):**
+- Calls an OpenAI-compatible endpoint on localhost
+- Zero cost, no API key
+- 5-10s response time vs 2-5s for cloud models
+- Model choice: `qwen2.5:14b` (best structured output, 8GB RAM), `llama3.3:8b` (fastest, 6GB RAM)
+- **Limitation:** Local models are weaker at complex rubrics. Validate scoring quality, not just JSON parsing, against OpenRouter or DeepInfra.
+
+**Testing (`AI_PROVIDER=openrouter`):**
+- Uses OpenRouter free models or `openrouter/free` router
+- Same API surface as production. Drop-in replacement for validation.
+- 50 req/day without credits, 1,000/day after one-time $10 purchase
+- Useful for scoring quality tests against real challenge data
+
+**Production (`AI_PROVIDER=deepinfra`):**
+- DeepSeek V4.1 Flash, the tournament scoring champion
+- $0.00028 per evaluation at ~250 tokens per eval
+- Prompt caching cuts input cost 90% (system prompt + rubric are identical)
+
+### Provider adapter pattern
+
+Three providers, one interface. Environment variable selects the active provider.
+
+```typescript
+// lib/ai/adapter.ts - provider dispatch
+const PROVIDER = process.env.AI_PROVIDER || "deepinfra";
+
+interface AIProvider {
+  evaluate(rubric: Rubric, userAnswer: string, context: Context): Promise<EvaluationResult>;
+}
+
+const providers: Record<string, AIProvider> = {
+  local: new LocalProvider(process.env.LOCAL_BASE_URL),
+  openrouter: new OpenRouterProvider(process.env.OPENROUTER_API_KEY!),
+  deepinfra: new DeepInfraProvider(process.env.DEEPINFRA_API_KEY!),
+};
+
+export async function evaluate(
+  rubric: Rubric,
+  userAnswer: string,
+  context: Context
+): Promise<EvaluationResult> {
+  const provider = providers[PROVIDER];
+  if (!provider) return fallbackEvaluation(rubric);
+  return provider.evaluate(rubric, userAnswer, context);
+}
+```
+
+```
+# .env.local - local dev
+AI_PROVIDER=local
+LOCAL_BASE_URL=http://localhost:11434/v1  # or your local model server URL
+
+# .env.test - OpenRouter free tier
+AI_PROVIDER=openrouter
+OPENROUTER_API_KEY=sk-or-v1-...
+
+# .env.production - DeepInfra
+AI_PROVIDER=deepinfra
+DEEPINFRA_API_KEY=df-...
+```
+
+### Fallback behavior
+
+If AI evaluation fails (timeout, rate limit, malformed JSON), return deterministic score from `expected_score` in the challenge JSON. The user sees: "Evaluation unavailable. Based on your choice, here's a baseline score."
+
+**Temperature:** 0.3 for consistency (same rubric, same answer → similar score). Local and testing environments should match this.
+
+---
+
+## 8. Email Service
+
+### Decision: **Resend**
+
+### Why not SendGrid or AWS SES?
+
+| | Resend | SendGrid | AWS SES |
+|---|---|---|---|
+| Free tier | 3,000 emails/mo | 100/day | 62,000/mo (sandbox only) |
+| Cost at 50K/mo | $20/mo | $15/mo | $5 |
+| Setup | Minutes (API key only) | Hours (SPF, DKIM, warm-up) | Hours (AWS account, sandbox, 24-48h wait, IAM) |
+| DX | TypeScript-native API, React Email templates | Verbose legacy API | Minimalist, no type safety, manual bounce handling |
+
+For MVP (magic link emails + purchase confirmations), volume will be <1,000 emails/month. Resend's free tier covers this with room to spare. React Email integration means templates live in the codebase with hot reload. Zero external tooling.
+
+**Migration path:** Resend → AWS SES when volume exceeds 50K/mo and cost savings justify the infrastructure complexity. Same email templates, different API. At 50K/mo: Resend $20 vs SES $5. Saves $15/month, costs 2-3h setup for a solo founder. Not worth it until volume warrants it.
+
+---
+
+## 9. UI Component Library
+
+### Decision: **shadcn/ui + Tailwind CSS**
+
+### Why not MUI, Chakra UI, or raw Tailwind?
+
+| | shadcn/ui | MUI | Chakra UI | Raw Tailwind |
+|---|---|---|---|---|
+| Approach | Copy-paste, full ownership | npm dependency bundle | npm dependency bundle | Build everything from primitives |
+| Accessible | Yes (Radix primitives) | Yes | Yes | Manual |
+| Bundle size | Tree-shakeable, per-component | Heavy (~75KB baseline) | Moderate (~50KB) | Minimal |
+| AI codegen | Default output (v0, Cursor, Claude Code) | Rare | Rare | Rare |
+| Custom branding | Full source control, zero constraints | Theming system | Token system | Unlimited |
+| Setup time | ~10 minutes | 30-60 minutes | 20-30 minutes | 10+ hours for same component count |
+| Mobile-first | Yes (small-*, md:*, lg:* breakpoints) | Yes | Yes | Manual |
+
+shadcn/ui is the default React component system in 2026. It ships 40+ accessible components built on Radix primitives and Tailwind CSS. Components are copied into the project. They are not installed as a dependency. This means zero zero upgrade conflicts and full source control.
+
+Specific benefits for this project:
+- **Cloudflare Pages compatible**: no Node.js dependencies, pure React + Tailwind, works on edge runtime
+- **AI codegen native**: v0.dev, Lovable, Cursor, and Claude Code all generate shadcn/ui by default. This accelerates solo development
+- **Radix primitives**: accessible out of the box, no WAI-ARIA hand-rolling
+- **Zero bundle tax**: only included components ship; no framework overhead
+- **Mobile-first by default**: Tailwind CSS small-screen-first utilities (sm:, md:, lg:), shadcn components inherit this. Evidence panels as cards on small screens, grid on desktop. Single-column layouts.
+- Saves 20-30h on UI development vs building from scratch
+
+**Stack evolution (2026):** shadcn/ui now supports Tailwind CSS v4, React 19, Next.js 16, and MCP integration for AI coding agents. The component registry expanded with chart components (Recharts-based).
+
+**Migration path:** If the project shifts away from Tailwind, shadcn components can be adapted. This is unlikely unlikely. shadcn/ui is the ecosystem standard, not a framework lock-in.
+
+---
+
+## 10. Architecture Diagram
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    Next.js 16 App (Cloudflare Pages)           │
+│                                                              │
+│  Server Components:                                         │
+│  ├── Marketing pages (SSR, zero JS)                         │
+│  ├── Course listing                                         │
+│  └── Dashboard (auth required)                              │
+│                                                              │
+│  Server Actions:                                            │
+│  ├── Auth flows (magic link creation, session management)   │
+│  ├── Challenge loading, session submission                   │
+│  └── Guest-to-auth sync on sign-up                          │
+│                                                              │
+│  API Routes:                                                │
+│  └── Stripe Managed Payments webhooks (HMAC-SHA256 verification)      │
+│                                                              │
+│  Client Components:                                         │
+│  └── ChallengeRunner (TanStack Query for state)             │
+│                                                              │
+├─────────────────────────────────────────────────────────────┤
+│  Cloudflare Workers (paid, $5/mo)                           │
+│  ─── AI Evaluation endpoint only                            │
+│  POST /api/evaluate  (DeepSeek V4.1 Flash via DeepInfra, 30s timeout)       │
+├─────────────────────────────────────────────────────────────┤
+│  Turso (LibSQL) ─── SQLite-compatible database              │
+│  ├── Users, sessions, progress, packs, courses, challenges  │
+│  └── 10GB free, 10M reads/mo, 1M writes/mo                 │
+├─────────────────────────────────────────────────────────────┤
+│  Drizzle ORM ─── Type-safe queries to Turso                 │
+│                                                              │
+│  Better Auth ─── Magic links (via Resend)                   │
+│  Resend ─── Transactional emails                            │
+│  Stripe Managed Payments ─── Checkout + webhooks (Merchant of Record) │
+│  DeepInfra ─── DeepSeek V4.1 Flash with prompt caching              │
+│  Cloudflare Analytics ─── Free web analytics                │
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 11. Data Model (MVP)
+
+```sql
+CREATE TABLE users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT UNIQUE NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE user_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER REFERENCES users(id),
+    challenge_id INTEGER REFERENCES challenges(id),
+    started_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    completed_at DATETIME,
+    total_score INTEGER,
+    steps_completed INTEGER DEFAULT 0
+);
+
+CREATE TABLE user_step_responses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id INTEGER REFERENCES user_sessions(id),
+    step_number INTEGER NOT NULL,
+    choice_id TEXT NOT NULL,
+    analysis_text TEXT,
+    ai_score INTEGER,
+    ai_feedback TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE courses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug TEXT UNIQUE NOT NULL,
+    title TEXT NOT NULL,
+    description TEXT,
+    sort_order INTEGER NOT NULL,
+    is_free BOOLEAN DEFAULT 0
+);
+
+CREATE TABLE challenges (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug TEXT UNIQUE NOT NULL,
+    title TEXT NOT NULL,
+    category TEXT NOT NULL,
+    difficulty TEXT NOT NULL,
+    course_id INTEGER REFERENCES courses(id),
+    level_number INTEGER NOT NULL,
+    json_content TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE packs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    slug TEXT UNIQUE NOT NULL,
+    title TEXT NOT NULL,
+    price INTEGER NOT NULL,
+    stripe_mp_product_id TEXT,           -- matches Stripe Managed Payments product
+    courses_included TEXT,                -- JSON array of course slugs
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE user_packs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER REFERENCES users(id),
+    pack_id INTEGER REFERENCES packs(id),
+    purchased_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    expires_at DATETIME,                  -- 90 days from purchase
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE user_progress (
+    user_id INTEGER REFERENCES users(id),
+    challenge_id INTEGER REFERENCES challenges(id),
+    completed BOOLEAN DEFAULT 0,
+    unlocked BOOLEAN DEFAULT 0,
+    score INTEGER,
+    completed_at DATETIME,
+    PRIMARY KEY (user_id, challenge_id)
+);
+
+CREATE TABLE email_list (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT UNIQUE NOT NULL,
+    source TEXT,                          -- "free_challenge", "purchase", "landing"
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+**Notes:**
+- `json_content` stored in Turso for fast serve. Admin edits JSON files on disk, commits to git, deploys.
+- `user_packs.expires_at` enforces the 90-day window. Queries check `expires_at > NOW()` for access grants.
+- `stripe_mp_product_id` maps local packs to Stripe Managed Payments products (one product per pack).
+- `user_step_responses` stores AI scores and feedback per step. Shown to users after each step.
+- `email_list` captures leads separately from users. Non-authenticated users can opt in.
+
+---
+
+## 12. Challenge JSON Format
+
+The JSON defines structure, evidence, choices, and AI evaluation criteria. Validated with Zod at load time. A single wrong field fails the deploy with a clear error. The evaluation prompt is constructed dynamically by the server.
+
+```json
+{
+  "title": "The Production Regression",
+  "category": "incident_response",
+  "difficulty": "senior",
+  "course": "incident_response_fundamentals",
+  "level": 1,
+  "steps": [
+    {
+      "step_number": 1,
+      "layer": "technical",
+      "title": "Identify the symptoms",
+      "evidence": [
+        { "type": "metric", "label": "P95 Latency", "before": "180ms", "after": "2.4s" },
+        { "type": "log", "timestamp": "09:35", "message": "Application v2.14 deployed" }
+      ],
+      "choices": [
+        { "id": "A", "text": "Check rollback safety, mitigate the regression, and investigate the new query", "expected_score": 10 },
+        { "id": "B", "text": "Increase replicas to handle the load and continue monitoring", "expected_score": 4 },
+        { "id": "C", "text": "Continue monitoring to gather more data before acting", "expected_score": 3 }
+      ],
+      "ai_evaluation": {
+        "rubric": [
+          { "criterion": "Containment first", "description": "Does the response prioritize containing the incident before investigating?", "weight": 3 },
+          { "criterion": "Deployment correlation", "description": "Does the response identify the deployment as the likely cause?", "weight": 2 },
+          { "criterion": "Data-driven reasoning", "description": "Does the response reference specific metrics (P95, deployment time)?", "weight": 1 }
+        ],
+        "system_prompt": "You are evaluating an engineer's incident response analysis. Score 0-10 based on the rubric. Be strict: real incidents require decisive action.",
+        "temperature": 0.3
+      }
+    },
+    {
+      "step_number": 2,
+      "layer": "architectural",
+      "title": "Reveal the hidden layer",
+      "evidence": [
+        { "type": "metric", "label": "Connection Pool", "value": "95% utilized" },
+        { "type": "metric", "label": "Cache Hit Rate", "before": "92%", "after": "34%" }
+      ],
+      "choices": [
+        { "id": "D", "text": "Investigate the missing database migration and its impact on the cache layer", "expected_score": 10 },
+        { "id": "E", "text": "Increase connection pool size and cache TTL", "expected_score": 4 }
+      ],
+      "ai_evaluation": {
+        "rubric": [
+          { "criterion": "Root cause chain", "description": "Does the response trace the cache stampede to the missing migration?", "weight": 3 },
+          { "criterion": "Bandaid identification", "description": "Does the response recognize that scaling is a temporary fix?", "weight": 2 }
+        ],
+        "system_prompt": "You are evaluating an engineer's architectural analysis. Score 0-10 based on the rubric."
+      }
+    },
+    {
+      "step_number": 3,
+      "layer": "human",
+      "title": "The leadership layer",
+      "evidence": [
+        { "type": "stakeholder", "role": "CTO", "priority": "ship major feature next week" },
+        { "type": "stakeholder", "role": "Junior Engineer", "priority": "promotion cycle" },
+        { "type": "stakeholder", "role": "On-Call Engineer", "priority": "reduce incident frequency" }
+      ],
+      "choices": [
+        { "id": "F", "text": "Address the root cause first, communicate timeline to CTO, mentor the junior engineer privately", "expected_score": 10 },
+        { "id": "G", "text": "Push for a fix next sprint and let the on-call engineer handle it", "expected_score": 4 }
+      ],
+      "ai_evaluation": {
+        "rubric": [
+          { "criterion": "Technical correctness", "description": "Does the response address the root cause?", "weight": 3 },
+          { "criterion": "Team dynamics", "description": "Does the response handle the junior engineer incident constructively?", "weight": 2 },
+          { "criterion": "Stakeholder communication", "description": "Does the response address the CTO's timeline expectations?", "weight": 1 }
+        ],
+        "system_prompt": "You are evaluating a technical leader's judgment under pressure. Score 0-10 based on the rubric. Weight empathy and communication as much as technical correctness."
+      }
+    }
+  ]
+}
+```
+
+**Key AI design decisions:**
+- `temperature: 0.3` for consistency (same rubric, same answer → similar score).
+- `system_prompt` is per-step, allowing different evaluation personas.
+- `weight` fields guide the AI to weight criteria proportionally.
+- `expected_score` is for deterministic fallback if AI evaluation fails.
+- **Zod validation at load time**: every challenge file is validated against a schema. Missing fields, wrong types, or invalid enum values produce a clear error at deploy time instead of a cryptic runtime crash.
+
+---
+
+## 13. AI Evaluation Architecture
+
+### Prompt construction
+
+```
+{system_prompt}
+
+Context: This is step {step_number} of the "{title}" challenge.
+Layer: {layer}
+
+Evidence:
+{formatted evidence items}
+
+User selected choice: {choice_id}. {choice_text}
+
+User's analysis:
+{analysis_text}
+
+Evaluation rubric:
+{criterion 1}: {description} (weight: {weight})
+{criterion 2}: {description} (weight: {weight})
+
+Return JSON: {"score": 0-10, "feedback": "...", "rubric_breakdown": [{"criterion": "...", "score": 0-10}]}
+```
+
+### Error handling
+
+| Failure mode | Handling |
+|---|---|
+| API timeout (30s) | Return fallback score (`expected_score` from JSON). Log error. |
+| API rate limit | Retry with exponential backoff (max 3 retries). |
+| Malformed AI response | Log error, return fallback score. |
+| No response | Return fallback score. |
+
+### Cost management
+
+| Control | Value |
+|---|---|
+| Model | DeepSeek V4.1 Flash |
+| Temperature | 0.3 |
+| Max tokens | 300 |
+| Prompt cache | DeepInfra prompt caching (system_prompt + rubric are identical per step) |
+
+**Cost per evaluation:** ~$0.0002 (1,200 input tokens + 150 output tokens).
+**Cost per session (3 steps):** ~$0.0006.
+
+---
+
+## 14. API Endpoints
+
+### Auth (Next.js Server Actions)
+
+| Flow | Description |
+|---|---|
+| User enters email | Server Action generates token, stores in Turso KV, sends magic link via Resend. |
+| User clicks link | Server Action validates token, sets HTTP-only cookie, redirects to dashboard. |
+
+### Challenge (Server Actions + Workers)
+
+| Flow | Platform |
+|---|---|
+| GET `/api/challenge/:slug` | Server Action (Turso) |
+| POST `/api/challenge/evaluate` | Cloudflare Worker (DeepSeek V4.1 Flash) |
+| GET `/api/session/:id` | Server Action (Turso) |
+| POST `/api/session/submit` | Server Action (Turso) |
+
+### Payments (Stripe Managed Payments Webhooks)
+
+| Flow | Description |
+|---|---|
+| Stripe Managed Payments sends `payment.succeeded` | API Route at `/api/webhook/stripe-mp` |
+| Verify signature | HMAC-SHA256 verification |
+| Find/create user | By email in Turso |
+| Match product to pack | `product_id` → local `pack` record |
+| Create user_pack | `expires_at = NOW() + 90 days` |
+| Send welcome email | Via Resend |
+
+---
+
+## 15. Frontend File Structure
+
+```
+src/
+  ├── components/
+  │   ├── ChallengeRunner.tsx              # Main interactive component (client)
+  │   ├── EvidencePanel.tsx                # Renders evidence items
+  │   ├── ChoiceSelector.tsx               # Multiple choice buttons
+  │   ├── AnalysisEditor.tsx               # Free-text textarea
+  │   ├── FeedbackDisplay.tsx              # AI score + feedback
+  │   ├── CourseGrid.tsx                   # Course listing + progress
+  │   ├── PackCard.tsx                     # Pack purchase card
+  │   └── MagicLinkForm.tsx                # Email input → submit magic link
+  ├── layouts/
+  │   ├── Base.tsx                         # <html>, <head>, nav, footer
+  │   └── Challenge.tsx                    # Full-screen, no nav (immersive)
+  ├── app/
+  │   ├── page.tsx                         # Landing page (marketing)
+  │   ├── courses/page.tsx                 # Course catalog
+  │   ├── challenge/[slug]/page.tsx        # Challenge page
+  │   ├── dashboard/page.tsx               # User dashboard (auth required)
+  │   ├── packs/page.tsx                   # Pack listing + checkout links
+  │   └── login/page.tsx                   # Magic link form
+  └── lib/
+      ├── evaluate.ts                      # AI evaluation handler, provider dispatch
+      ├── auth.ts                          # Better Auth configuration
+      ├── db.ts                            # Drizzle/Turso helper functions
+      └── json.ts                          # JSON parser/loader with Zod validation
+```
+
+### Hydration strategy
+
+| Page | Hydration | Notes |
+|---|---|---|
+| Landing (`/`) | None (static) | Pure marketing. Zero JS. |
+| Courses (`/courses`) | Server Components | Static listing. Progress bars hydrate on auth check. |
+| Challenge (`/challenge/[slug]`) | Client component | ChallengeRunner is a client component with internal state. |
+| Dashboard (`/dashboard`) | Server Components | Server-rendered from session cookie. |
+| Login (`/login`) | Server Components | Simple form, redirect on success. |
+
+---
+
+## 16. Worker API Structure
+
+```
+src/app/                          # Next.js App Router
+  ├── api/auth/                   # Auth Server Actions
+  ├── api/challenge/              # Challenge Server Actions
+  ├── api/webhook/                # Stripe Managed Payments webhook handler
+  └── ...                         # Other pages
+
+workers/                          # Cloudflare Worker (AI only)
+  ├── index.ts                    # Entry point
+  ├── evaluate.ts                 # AI evaluation handler
+  └── lib/
+      ├── deepinfra.ts               # DeepInfra API client
+      ├── openrouter.ts              # OpenRouter API client (testing)
+      ├── local.ts                   # Local model server client
+      └── parse.ts                   # JSON response parser
+```
+
+---
+
+## 17. Deployment Pipeline
+
+```
+git push main
+  ↓
+Cloudflare Pages ─── Next.js build + deploy
+  → Auto-deploy on push to main
+  → Server Components rendered on Cloudflare edge
+  ↓
+Cloudflare Workers ─── AI evaluation endpoint
+  → Auto-deploy on push to main (wrangler deploy)
+  ↓
+Turso ─── Database migrations
+  → Schema migrations via drizzle-kit
+```
+
+**Development workflow:**
+1. Edit JSON challenge file → commit.
+2. `drizzle-kit generate` → `drizzle-kit push` (Turso migrations).
+3. `wrangler dev` (local preview of Workers + Turso).
+4. `next dev` (local preview of frontend).
+5. `wrangler deploy` + `next build` (prod deployment).
+
+---
+
+## 18. Open Questions
+
+### Q1: Admin panel?
+**No admin UI.** JSON files edited locally, committed to git, deployed. Consider a CLI preview tool later (`npx beyondlgtm preview ./scenarios/001.json`) to verify JSON before deploying.
+
+### Q2: 90-day expiration handling?
+**Show free challenges only** after expiration. Maintains engagement, creates natural upsell moment. No renewal mechanism in v1.
+
+### Q3: Free challenge for non-authenticated users?
+User plays free challenge without account. At the end, prompted to "Create account to save your results" AND "Join the email list for updates." Both optional. If they skip both, session not saved but email still captured if opted in.
+
+### Q4: Stripe Managed Payments product mapping?
+One product per pack. Hosted checkout (redirect to Stripe's hosted page). Webhook matches `product_id` to local `pack` record.
+
+### Q5: Mobile UX for evidence panels?
+Mobile-first is a hard requirement. All components use Tailwind's small-screen-first utilities. Specific patterns:
+- **Evidence panels**: Metrics as card grid (2-col on mobile, 4-col on desktop). Logs as chat bubbles (left-aligned for system, right-aligned for user).
+- **Challenge runner**: Single-column vertical flow. No horizontal scrolling. Touch targets >= 44px.
+- **Dashboard**: Stacked cards on mobile, grid on md+. Progress bars always visible.
+- **Pack cards**: Vertical stack on mobile, grid on md+. Price always visible.
+- **Checkout**: Stripe hosted page handles all form UX (PCI-compliant, mobile-optimized).
+- No tables anywhere. Everything is card, flex, or grid. This is a design decision, not architecture, but it constrains component selection: shadcn/ui components all support responsive variants via Tailwind utilities.
+
+---
+
+## 19. Security Considerations
+
+| Concern | Mitigation |
+|---|---|
+| Magic link token theft | HTTP-only cookie, short TTL (15min), single-use. |
+| Stripe Managed Payments webhook spoofing | HMAC-SHA256 signature verification on every webhook. |
+| DeepInfra API key exposure | Key stored in Workers environment variable. |
+| SQL injection in Turso | Parameterized queries via Drizzle ORM. |
+| XSS in challenge JSON | Server-rendered. No `dangerouslySetInnerHTML` in React. |
+| CSRF | sameSite=Strict cookies. Webhooks use HMAC, not cookies. |
+| JSON injection (admin content) | JSON authored by founder, committed to git. No user input. |
+| Rate limiting on evaluate endpoint | Cloudflare Rate Limiting rules (100 req/min per IP). |
+
+---
+
+## 20. Risks & Mitigations
+
+| Risk | Probability | Impact | Mitigation |
+|---|---|---|---|
+| DeepSeek V4.1 Flash scoring accuracy varies | Medium | High | Temperature 0.3, strict system prompts, rubric-based scoring. Validate with 5-10 test cases. |
+| Stripe Managed Payments product category restrictions | Low | Medium | Paddle as backup (similar MoR, established). |
+| JSON content authoring bottleneck | High | High | Content is the binding constraint (22-30h per scenario). JSON format must be intuitive. |
+| AI evaluation timeout | Low | Medium | 30s Workers paid plan timeout. Fallback scoring. |
+| Turso performance at scale | Low | Medium | Fine for MVP. Migration to PostgreSQL possible later. |
+| Magic link email delivery delays | Low | Low | Resend is reliable. Add "Link expired, request new one" flow. |
+
+---
+
+## 21. Monthly Cost Summary
+
+| Service | Cost | Notes |
+|---|---|---|
+| Cloudflare Pages (frontend) | $0 | Free tier covers MVP, no scale billing |
+| Cloudflare Workers (AI only) | $5 | Paid plan for 30s timeout |
+| Turso (database) | $0 (free tier) → $29 (Developer) | 10GB free, 10M reads/mo |
+| DeepInfra (DeepSeek V4.1 Flash) | ~$0.20-60 | Scales with sessions |
+| Resend (email) | $0 | Free tier |
+| Stripe Managed Payments (payments) | 5% + 50¢/tx | Paid only on revenue |
+| Cloudflare Analytics | $0 | Free |
+| Custom domain | ~$0.08/mo | Cloudflare Registrar (~$10/year) |
+| **Total fixed cost** | **~$5/mo (MVP)** | Workers + domain |
+| **Total fixed cost (scaled)** | **~$34/mo (Growth)** | Workers + Turso Developer + domain |
+| **Total variable cost** | **+ Stripe Managed Payments fees** | Scales with revenue |
+
+**Cost at growth stages:**
+
+| Stage | DAU | Monthly cost |
+|---|---|---|
+| MVP | 100 | ~$5/mo |
+| Validation | 1,000 | ~$9/mo |
+| Growth | 10,000 | ~$34/mo (Workers + Turso Developer) |
+| Scale | 100,000 | ~$64/mo (Workers + Turso Scale) |
+
+Even at 100k DAU, total cost is well under EUR 300/mo.
+
+---
+
+## 22. Implementation Order
+
+1. **Week 1-2:** Project setup (Next.js 16, Cloudflare Pages, Drizzle, Turso, Tailwind + shadcn/ui). Author Scenario #1 JSON.
+2. **Week 3-4:** Auth (Better Auth + magic links). Guest sessions via localStorage. Dashboard shell.
+3. **Week 5:** Challenge runner UI (static render). Evidence panel, choice selector, analysis editor.
+4. **Week 6:** Cloudflare Workers AI endpoint. Integrate DeepSeek V4.1 Flash evaluation. Test with real scenarios.
+5. **Week 7:** Session persistence (save progress to Turso). Guest-to-auth sync.
+6. **Week 8-9:** Course/level progression. Dashboard with progress tracking.
+7. **Week 10-11:** Stripe Managed Payments integration (checkout + webhook). 90-day access window.
+8. **Week 12:** Author Scenario #2 JSON. Build second scenario.
+9. **Week 13-14:** Polish. Analytics. Launch.
+
+**Total: ~225 hours (175h dev + 50h content) over 14 weeks at 15hrs/week.**
+
+**Key changes from previous plan:** Auth moves to Week 3-4 (faster with Better Auth). AI evaluation is Week 6 (Workers setup + integration). AI is the bottleneck, not auth. Content authoring happens in parallel with development.
