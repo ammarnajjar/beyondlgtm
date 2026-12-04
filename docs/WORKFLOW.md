@@ -284,7 +284,7 @@ Each task references the Master Plan. Statuses: not-started, in-progress, done, 
 | W1-2#1 | Create Next.js app skeleton | done | done | done | done | done | done |
 | - | Ad-hoc: Install precommit formatting hook | done | done | done | done | done | done |
 | W1-2#2 | Install and configure shadcn/ui | done | done | done | done | done | done |
-| W1-2#3 | Set up Turso, create .env.local |  |  |  |  |  | not-started |
+| W1-2#3 | Set up Turso, create .env.local | done | done | done | done | done | done |
 | W1-2#4 | Define Drizzle schema (8 tables) |  |  |  |  |  | not-started |
 | W1-2#5 | Install Better Auth, configure magic link |  |  |  |  |  | not-started |
 | W1-2#6 | Create /login page |  |  |  |  |  | not-started |

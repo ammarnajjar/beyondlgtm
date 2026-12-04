@@ -35,6 +35,3 @@ skills-lock.json
 # database
 *.db
 *.db-journal
-
-# env template (contains secrets in .local)
-.env.local
