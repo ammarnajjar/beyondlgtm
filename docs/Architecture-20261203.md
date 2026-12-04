@@ -810,7 +810,23 @@ A `biome.json` is created. Add a script to `package.json`:
 }
 ```
 
-The CI step runs `bun lint`. Local workflow: `bun run lint:fix` to auto-fix what can be fixed.
+The CI step runs `bun lint` (Biome) and `bun test` (Vitest). Local workflow: `bun run lint:fix` to auto-fix what can be fixed.
+
+```yaml
+# .github/workflows/ci.yml (simplified)
+name: CI
+on: [push]
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v1
+      - run: bun install
+      - run: bun scripts/validate-scenarios.ts
+      - run: bun lint
+      - run: bun test
+```
 
 | Factor | Biome | ESLint + Prettier |
 |---|---|---|
@@ -1142,6 +1158,9 @@ src/
   │   └── 002-flawed-pr.json
   ├── drizzle/
   │   └── schema.ts                        # Drizzle table definitions
+   ├── tests/
+   │   ├── scenario-validation.test.ts      # Vitest: schema checks
+   │   └── e2e/                             # Playwright: user flows
   └── public/
       └── og-image.png                     # Open Graph image for social sharing
 ```
@@ -1192,47 +1211,16 @@ Cloudflare Pages ─── Next.js build + deploy
   → Server Components rendered on Cloudflare edge
   ↓
 Cloudflare Workers ─── AI evaluation endpoint
-  → Deployed via GitHub Actions after CI passes
-  → wrangler deploy publishes the worker
+  → Deployed via Pages build step (single workflow)
+  → Workers bundled and deployed alongside Pages site
   ↓
 Turso ─── Database migrations
   → Schema migrations via drizzle-kit push (run on first request or manually)
 ```
 
-### Workers Deployment
+**Decision: Single CI workflow deploys both Pages and Workers.** The build CI validates scenarios, lints, tests, and builds. After a successful build, `wrangler deploy` runs as part of the same pipeline. This simplifies the developer workflow: one push triggers everything. The solo founder can also deploy manually with one command (`wrangler deploy`) at any time.
 
-**Decision: GitHub Actions workflow, separate from build CI.**
-
-The build CI (lint, test, validate, build) runs on every push to main. After it passes, `wrangler deploy` publishes the Worker. This keeps build validation separate from deployment.
-
-```yaml
-# .github/workflows/deploy.yml
-name: Deploy Worker
-on:
-  workflow_run:
-    workflows: ["CI"]
-    types: [completed]
-    branches: [main]
-jobs:
-  deploy:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v1
-      - run: bun install
-      - run: npx wrangler deploy
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-```
-
-**Why separate from build CI?**
-- Deployment is a manual decision - CI validates, founder deploys
-- `wrangler deploy` needs `CLOUDFLARE_API_TOKEN` which is a secret, not needed in build CI
-- Build and deploy can have different triggers (build on every push, deploy on demand)
-- If build passes but deployment fails, it's a clear infra issue, not a code issue
-
-**Manual deploy (solo founder shortcut):** `wrangler deploy` in terminal after push. One command. The GitHub Actions workflow is automation for when the founder wants zero-touch deployment.
+**Key env vars in Pages/Workers settings:** `DATABASE_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `AI_PROVIDER`, `DEEPINFRA_API_TOKEN`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`.
 
 ### Development Workflow
 
@@ -1240,7 +1228,7 @@ jobs:
 2. `drizzle-kit push` (local schema changes).
 3. `next dev` (frontend preview).
 4. `wrangler dev` (optional, only needed if testing Worker locally).
-5. `git push main` (triggers CI → deploy).
+5. `git push main` (triggers CI → auto-deploy).
 
 ---
 
@@ -1335,18 +1323,14 @@ Even at 100k DAU, total cost is well under EUR 300/mo.
 
 ---
 
-## 24. Implementation Order
+## 24. Superseded by Master Plan
 
-1. **Week 1-2:** Project setup (Next.js 16, Cloudflare Pages, Drizzle, Turso, Tailwind + shadcn/ui). Author Scenario #1 JSON.
-2. **Week 3-4:** Auth (Better Auth + magic links). Guest sessions via localStorage. Dashboard shell.
-3. **Week 5:** Challenge runner UI (static render). Evidence panel, choice selector, analysis editor.
-4. **Week 6:** Cloudflare Workers AI endpoint. Integrate DeepSeek V4.1 Flash evaluation. Test with real scenarios.
-5. **Week 7:** Session persistence (save progress to Turso). Guest-to-auth sync.
-6. **Week 8-9:** Course/level progression. Dashboard with progress tracking.
-7. **Week 10-11:** Stripe Managed Payments integration (checkout + webhook). 90-day access window.
-8. **Week 12:** Author Scenario #2 JSON. Build second scenario.
-9. **Week 13-14:** Polish. Analytics. Launch.
+The implementation timeline in this document has been replaced by **docs/P0/002-Master-Plan.md**, which reconciles the 9-week compressed timeline from P0 Brainstorm with the detail level of this architecture reference. The Master Plan provides the authoritative 10-week plan with phase gates, environment variables, risk register, and decision log.
 
-**Total: ~216 hours (166h dev + 50h content) over 14.5 weeks at 15hrs/week.**
-
-**Key changes from previous plan:** Auth moves to Week 3-4 (faster with Better Auth). AI evaluation is Week 6 (Workers setup + integration). AI is the bottleneck, not auth. Content authoring happens in parallel with development.
+This Architecture document remains the source of truth for:
+- Data model (8 tables, Drizzle schema)
+- Challenge JSON format + Zod validation
+- AI provider adapter pattern
+- Testing strategy (Vitest + Playwright)
+- Guest session schema
+- Security considerations
