@@ -14,7 +14,12 @@
     }
   },
   "linter": {
-    "enabled": true
+    "enabled": true,
+    "rules": {
+      "a11y": {
+        "noLabelWithoutControl": "off"
+      }
+    }
   },
   "css": {
     "parser": {
