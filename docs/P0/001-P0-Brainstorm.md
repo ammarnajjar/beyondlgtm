@@ -1,6 +1,6 @@
 ---
 title: "BeyondLGTM - P0 Implementation Brainstorm"
-updated: 2026-12-03
+updated: 2026-12-04
 status: draft
 sources: [P0 table itemization, Architecture-20261203.md]
 ---
@@ -44,7 +44,7 @@ These items come from existing docs and require no further decision:
 | Content authoring time | 22-25h per scenario | P0 decision |
 | Dev effort             | 166 hours                                                                                                            | P0 table itemization   |
 | Total P0 effort        | 216 hours (166 dev + 50 content) | P0 table itemization |
-| Timeline               | ~14.5 weeks at 15hrs/week | P0 table itemization |
+| Timeline               | 9 weeks (parallel authoring = 9 weeks) | P0 table itemization |
 
 
 ---
@@ -285,7 +285,7 @@ Based on the answers to the above, here's my proposed P0 scope:
 | **Polish + mobile**     | Responsive tweaks, error states, loading states, edge cases                   | 10                                   |
 | **Total dev**           |                                                                               | **166**                              |
 | **Total content**       |                                                                               | **50**                               |
-| **Total**               |                                                                               | **216** (\~14.5 weeks at 15hrs/week) |
+| **Total**               |                                                                               | **216** (166 dev + 50 content, authoring parallel with dev = 9 weeks) |
 
 
 ### Out of Scope (v2+)
@@ -329,8 +329,12 @@ Based on the answers to the above, here's my proposed P0 scope:
 10. Create `/dashboard` shell (auth-gated, shows nav + placeholder)
 11. Create `/courses` page (static, no progress yet)
 12. Create `/` landing page (hero, CTA, pricing preview)
-13. Author Scenario #1 JSON (22-25h, iterating in preview HTML as you go)
-14. Set up Zod validation for challenge JSON
+13. Create `/about` page (static, about the product)
+14. Author Scenario #1 JSON (22-25h, iterating in preview HTML as you go)
+15. Set up Zod validation for challenge JSON
+16. Create `scripts/seed.ts` - seed courses, challenges, packs tables
+17. Create `wrangler.jsonc` - Workers config (nodejs_compat, compatibility_date, bindings)
+18. Install TanStack Query (`@tanstack/react-query`)
 
 **Deliverable:** App runs locally, can load Scenario #1 JSON, display evidence + choices, no AI evaluation yet.
 
@@ -351,7 +355,9 @@ Based on the answers to the above, here's my proposed P0 scope:
 7. Implement step progression logic (step 1 → 2 → 3)
 8. Add loading states, error states, retry logic
 9. Mobile layout polish (touch targets, single-column flow)
-10. Create `/challenge/[slug]/page.tsx` route
+10. Install TanStack Query for session state management
+11. Create `/challenge/[slug]/page.tsx` route with `layouts/Challenge.tsx` wrapper (immersive, no nav)
+12. Create `layouts/Base.tsx` (header nav, footer)
 
 **Deliverable:** User can play through Scenario #1 end-to-end with mock AI responses.
 
@@ -467,6 +473,7 @@ Based on the answers to the above, here's my proposed P0 scope:
 3. Enable Cloudflare Analytics
 4. Verify Workers auto-deploy via Pages on main push
 5. Run full end-to-end test on production staging
+6. Verify Workers auto-deploy via Pages on main push
 7. Write launch checklist (domain, env vars, webhook, email delivery)
 8. Prepare launch content (HN post, Reddit post, Dev.to post)
 9. Soft launch (friends/colleagues), collect feedback
@@ -534,6 +541,7 @@ src/
   │   ├── json.ts                     # JSON loader + Zod validation
   │   ├── evaluate.ts                 # AI evaluation, provider dispatch
   │   ├── guest.ts                    # Guest session localStorage logic
+  │   ├── sync.ts                     # Guest-to-auth Server Action
   │   ├── packs.ts                    # Pack access checks
   │   └── stripe.ts                   # Stripe MP client
   ├── scenarios/

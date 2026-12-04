@@ -7,7 +7,7 @@ sources: [001-P0-Brainstorm.md, Architecture-20261203.md, AGENTS.md]
 # BeyondLGTM - P0 Master Plan
 
 > Reconciled implementation plan. Merges P0 Brainstorm's compressed timeline
-> with Architecture section 24's detail. 10 weeks dev + ~50h authoring = ~150h
+> with Architecture section 24's detail. 9 weeks dev + ~50h authoring = ~150h
 > total. Under the 166h dev budget.
 
 ---
@@ -43,15 +43,16 @@ P0 = the minimal working product that validates demand.
 8. Create `/courses` page (static, no progress yet)
 9. Create `/` landing page (hero, CTA, pricing preview)
 10. Create `/pricing` page (pack cards, buy buttons)
-11. Set up CI pipeline (`.github/workflows/ci.yml`) - validate-scenarios, lint, test, build; `drizzle-kit push` on main push only
-12. Create `scenarios/` directory
-13. Create `preview-scenario.html` - static preview, reads JSON, renders UI
-14. Author Scenario #1 JSON (iterate in preview HTML as you go; parallel with tasks 12-15)
-15. Create `scripts/validate-scenarios.ts` + Zod schema for build-time validation
-16. Create `scripts/seed.ts` - seed courses, challenges, packs tables
-17. Create `wrangler.jsonc` - Workers config (nodejs_compat, compatibility_date, bindings)
-18. Install TanStack Query (`@tanstack/react-query`)
-19. Install `@sentry/nextjs`, configure DSN, verify test error appears in dashboard
+11. Create `/about` page (static, about the product)
+12. Set up CI pipeline (`.github/workflows/ci.yml`) - validate-scenarios, lint, test, build; `drizzle-kit push` on main push only
+13. Create `scenarios/` directory
+14. Create `preview-scenario.html` - static preview, reads JSON, renders UI
+15. Author Scenario #1 JSON (iterate in preview HTML as you go; parallel with tasks 12-15)
+16. Create `scripts/validate-scenarios.ts` + Zod schema for build-time validation
+17. Create `scripts/seed.ts` - seed courses, challenges, packs tables
+18. Create `wrangler.jsonc` - Workers config (nodejs_compat, compatibility_date, bindings)
+19. Install TanStack Query (`@tanstack/react-query`)
+20. Install `@sentry/nextjs`, configure DSN, verify test error appears in dashboard
 
 **Deliverable:** App runs locally, auth works, CI validates scenarios on push,
 scenario #1 authoring in progress with visual feedback via preview HTML,
@@ -67,19 +68,19 @@ This is the core loop. Polish until it's fun with mock data before wiring in AI.
 
 **Tasks:**
 
-1. Install `@tanstack/react-query` (done in W1-2)
-2. Create `ChallengeRunner` client component (progress bar, step indicator, navigation; uses TanStack Query for session state)
-3. Build `EvidencePanel` - metric cards (2-col mobile grid), log chat bubbles
-4. Build `ChoiceSelector` - multiple choice buttons, selected state, next/submit button
-5. Build `AnalysisEditor` - free-text textarea, character counter, submit button
-6. Build `FeedbackDisplay` - score bar, feedback text, "Next step" button
-7. Create `src/lib/json.ts` - `fs.readFile` with `cache: 'force-cache'` for scenario loading, `revalidatePath()` for cache invalidation
-8. Wire up challenge loading from JSON files (server-side, cached)
-9. Implement step progression logic (step 1 → 2 → 3, with layer labels)
-10. Use TanStack Query for ChallengeRunner session state (loading, data, error, refetch)
-11. Add loading states, error states, retry logic
-12. Mobile layout polish (touch targets >= 44px, single-column flow)
-13. Create `/challenge/[slug]/page.tsx` route
+1. Create `ChallengeRunner` client component (progress bar, step indicator, navigation; uses TanStack Query for session state)
+2. Build `EvidencePanel` - metric cards (2-col mobile grid), log chat bubbles
+3. Build `ChoiceSelector` - multiple choice buttons, selected state, next/submit button
+4. Build `AnalysisEditor` - free-text textarea, character counter, submit button
+5. Build `FeedbackDisplay` - score bar, feedback text, "Next step" button
+6. Create `src/lib/json.ts` - `fs.readFile` with `cache: 'force-cache'` for scenario loading, `revalidatePath()` for cache invalidation
+7. Wire up challenge loading from JSON files (server-side, cached)
+8. Implement step progression logic (step 1 → 2 → 3, with layer labels)
+9. Use TanStack Query for ChallengeRunner session state (loading, data, error, refetch)
+10. Add loading states, error states, retry logic
+11. Mobile layout polish (touch targets >= 44px, single-column flow)
+12. Create `/challenge/[slug]/page.tsx` route with `layouts/Challenge.tsx` wrapper (immersive, no nav)
+13. Create `layouts/Base.tsx` (header nav, footer)
 
 **Deliverable:** User can play through Scenario #1 end-to-end with mock AI responses.
 
@@ -371,7 +372,7 @@ beyondlgtm/
 | Payments | 1 | 12 | Stripe MP, webhook, edge cases |
 | Scenario #2 + Polish | 1 | 22-25 | Authoring + UI polish + audit |
 | Launch Prep | 1 | 5 | Deployment, domain, analytics, launch content |
-| **Total** | **10** | **147-153h** | Under 166h budget (166h dev + ~50h authoring) |
+| **Total** | **9** | **147-153h** | Under 166h budget (166h dev + ~50h authoring) |
 
 ---
 
