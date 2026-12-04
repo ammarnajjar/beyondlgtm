@@ -17,9 +17,9 @@ sources: [cla64.ai, incidentdrill.com, prepd.tech, nrml.dev, codesparring.dev, t
 
 ---
 
-[https://github.com/ammarnajjar/beyondlgtm](https://github.com/ammarnajjar/beyondlgtmhttps://beyondlgtm.com)
+[https://github.com/ammarnajjar/beyondlgtm](https://github.com/ammarnajjar/beyondlgtm)
 
-[https://beyondlgtm.com](https://github.com/ammarnajjar/beyondlgtmhttps://beyondlgtm.com)
+[https://beyondlgtm.com](https://beyondlgtm.com)
 
 [https://app.turso.tech/najjarammar](https://app.turso.tech/najjarammar)
 

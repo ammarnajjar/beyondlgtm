@@ -62,7 +62,8 @@ cd beyondlgtm
 bun install
 
 # 2. Create local SQLite file
-turso db attach beyondlgtm-local
+
+DATABASE_URL will use `file:./turso.db` (local SQLite, no CLI needed).
 
 # 3. Copy environment file
 cp .env.local.example .env.local

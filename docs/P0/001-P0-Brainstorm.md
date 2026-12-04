@@ -208,7 +208,7 @@ These need answers before implementation starts. I'm listing my best guess assum
 
 **Answer:** Pushing to main triggers Cloudflare auto-deploy. CI does validation + `drizzle-kit push` on main. No separate deployment command needed. CI env vars: `DATABASE_URL`, `CLOUDFLARE_API_TOKEN`. Pages/Workers env vars: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `AI_PROVIDER`, `DEEPINFRA_API_TOKEN`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SENTRY_DSN`.
 
-**Schema change policy:** All database changes are additive (add table, add nullable column, add index). Never drop, never change types. This means old code versions always work with new schema. No migration files, no rollback risk at launch. See Architecture-20261203.md Section 2 for full policy.
+**Schema change policy:** All database changes are additive (add table, add nullable column, add index). Never drop, never change types. This means old code versions always work with new schema. No migration files, no rollback risk at launch. See Architecture-20261203.md Section 5 for full policy.
 
 ---
 
@@ -473,11 +473,10 @@ Based on the answers to the above, here's my proposed P0 scope:
 3. Enable Cloudflare Analytics
 4. Verify Workers auto-deploy via Pages on main push
 5. Run full end-to-end test on production staging
-6. Verify Workers auto-deploy via Pages on main push
-7. Write launch checklist (domain, env vars, webhook, email delivery)
-8. Prepare launch content (HN post, Reddit post, Dev.to post)
-9. Soft launch (friends/colleagues), collect feedback
-10. Final fixes, then go live
+6. Write launch checklist (domain, env vars, webhook, email delivery)
+7. Prepare launch content (HN post, Reddit post, Dev.to post)
+8. Soft launch (friends/colleagues), collect feedback
+9. Final fixes, then go live
 
 **Deliverable:** Product is live, accessible at beyondlgtm.com, analytics flowing.
 
@@ -623,7 +622,7 @@ Full schema matches Architecture-20261203.md Section 11.
 | Checkout         | Hosted redirect (Stripe)          | 2026-12-03 | P0 Q12                   |
 | Scenario authoring | Local HTML preview for feedback loop | 2026-12-03 | P0 Q13                   |
 | Localization     | English-only at launch            | 2026-12-04 | P0 Q14                   |
-| Schema changes   | Additive-only: add table, add nullable column, add index. Never drop or change types. | 2026-12-04 | Architecture Sec 2 |
+| Schema changes   | Additive-only: add table, add nullable column, add index. Never drop or change types. | 2026-12-04 | Architecture Sec 5 |
 
 
 ---

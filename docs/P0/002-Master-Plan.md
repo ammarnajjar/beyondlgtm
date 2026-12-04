@@ -7,7 +7,7 @@ sources: [001-P0-Brainstorm.md, Architecture-20261203.md, AGENTS.md]
 # BeyondLGTM - P0 Master Plan
 
 > Reconciled implementation plan. Merges P0 Brainstorm's compressed timeline
-> with Architecture section 24's detail. 9 weeks dev + ~50h authoring = ~150h
+> with Architecture section 27's detail. 9 weeks dev + ~50h authoring = ~150h
 > total. Under the 166h dev budget.
 
 ---
@@ -164,7 +164,7 @@ user_packs row exists with `expires_at > NOW()`. Dashboard shows correct scores.
 3. Build `/pricing` page with pack cards and buy buttons (already done in W1-2,
    now wire to real Stripe checkout)
 4. Generate Stripe hosted checkout URL (Server Action, requires auth, redirect to `/login` if not authenticated)
-5. Implement webhook handler at `/app/api/webhook/route.ts` (POST only)
+5. Implement webhook handler at `app/api/webhook/route.ts` (POST only)
 6. Add HMAC-SHA256 signature verification
 7. On `payment.succeeded`: create user_pack, set `expires_at = NOW() + 90 days`
 8. Handle edge cases: duplicate payments (check `user_packs` for active pack), expired links, user not found
@@ -247,7 +247,7 @@ Stripe webhook fires in production, emails send via Resend.
 
 ### Schema Change Policy
 
-All database changes are **additive-only**: add table, add nullable column, add index. Never drop, never change types, never rename columns. Old code versions always work with new schema. No migration files, no rollback risk at launch. See Architecture-20261203.md Section 2 for full policy.
+All database changes are **additive-only**: add table, add nullable column, add index. Never drop, never change types, never rename columns. Old code versions always work with new schema. No migration files, no rollback risk at launch. See Architecture-20261203.md Section 5 for full policy.
 
 **Key decisions:**
 - `DEV_STUB_PACKS=true` disables pack access checks locally. All challenges playable.
@@ -383,7 +383,7 @@ From **P0 Brainstorm**:
 - Challenge Runner as Week 3 (not Week 5) -- core loop first
 - Scenario #2 in Week 8 (not Week 12) -- parallel polish path
 
-From **Architecture Sec 24**:
+From **Architecture Sec 27**:
 - Guest sessions and dashboard shell included in foundation
 - Workers setup + configuration included in AI week
 - Idempotency via user_packs active-check (no webhook_events table)

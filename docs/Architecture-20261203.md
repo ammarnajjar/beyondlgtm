@@ -9,7 +9,7 @@ sources: [Evaluation-20261201.md, user decisions, web research, architecture cha
 > Single-source architecture for a solo-founder, bootstrapped product. Every decision justified by comparing alternatives against real requirements. No technology from prior docs is assumed correct.
 
 
-[architecture diagram](./beyondlgtm-architecture.html)
+[architecture diagram](./diagrams/beyondlgtm-system.html)
 
 ---
 
@@ -1037,7 +1037,7 @@ That is your UX testing. Not tools. Observation.
 
 ---
 
-## 14b. Guest Session Schema
+## 15. Guest Session Schema
 
 Guest data stored in `localStorage` as JSON. Structure agreed between frontend and sync logic.
 
@@ -1071,7 +1071,7 @@ Guest data stored in `localStorage` as JSON. Structure agreed between frontend a
 
 ---
 
-## 14c. Seed Data Strategy
+## 16. Seed Data Strategy
 
 Initial database data is inserted via a Drizzle seed script. No SQL files, no manual dashboard entries.
 
@@ -1109,7 +1109,7 @@ console.log("Seeded initial data.");
 
 ---
 
-## 14d. Monitoring & Observability
+## 17. Monitoring & Observability
 
 ### Tool: Sentry (`@sentry/nextjs`)
 
@@ -1146,7 +1146,7 @@ The wizard configures the DSN, creates `sentry.client.config.ts`, `sentry.server
 
 ---
 
-## 15. AI Evaluation Architecture
+## 18. AI Evaluation Architecture
 
 ### Prompt construction
 
@@ -1194,7 +1194,7 @@ Return JSON: {"score": 0-10, "feedback": "...", "rubric_breakdown": [{"criterion
 
 ---
 
-## 16. API Endpoints
+## 19. API Endpoints
 
 ### Auth (Next.js Server Actions)
 
@@ -1232,7 +1232,7 @@ Return JSON: {"score": 0-10, "feedback": "...", "rubric_breakdown": [{"criterion
 
 ---
 
-## 17. Frontend File Structure
+## 20. Frontend File Structure
 
 ```
 src/
@@ -1309,7 +1309,7 @@ Root-level:
 
 ---
 
-## 18. Worker API Structure
+## 21. Worker API Structure
 
 ```
 src/app/                          # Next.js App Router
@@ -1331,7 +1331,7 @@ workers/                          # Cloudflare Worker (AI only)
 
 ---
 
-## 19. Deployment Pipeline
+## 22. Deployment Pipeline
 
 ### Push to Main (Cloudflare Auto-Deploy)
 
@@ -1362,7 +1362,7 @@ Turso ─── Database migrations
 
 ---
 
-## 20. Open Questions
+## 23. Open Questions
 
 ### Q1: Admin panel?
 **No admin UI.** JSON files edited locally, committed to git, deployed. Consider a CLI preview tool later (`npx beyondlgtm preview ./scenarios/001.json`) to verify JSON before deploying.
@@ -1396,7 +1396,7 @@ Mobile-first is a hard requirement. All components use Tailwind's small-screen-f
 
 ---
 
-## 21. Security Considerations
+## 24. Security Considerations
 
 | Concern | Mitigation |
 |---|---|
@@ -1411,7 +1411,7 @@ Mobile-first is a hard requirement. All components use Tailwind's small-screen-f
 
 ---
 
-## 22. Risks & Mitigations
+## 25. Risks & Mitigations
 
 | Risk | Probability | Impact | Mitigation |
 |---|---|---|---|
@@ -1424,7 +1424,7 @@ Mobile-first is a hard requirement. All components use Tailwind's small-screen-f
 
 ---
 
-## 23. Monthly Cost Summary
+## 26. Monthly Cost Summary
 
 | Service | Cost | Notes |
 |---|---|---|
@@ -1453,7 +1453,7 @@ Even at 100k DAU, total cost is well under EUR 300/mo.
 
 ---
 
-## 24. Superseded by Master Plan
+## 27. Superseded by Master Plan
 
 The implementation timeline in this document has been replaced by **docs/P0/002-Master-Plan.md**, which reconciles the 9-week compressed timeline from P0 Brainstorm with the detail level of this architecture reference. The Master Plan provides the authoritative 10-week plan with phase gates, environment variables, risk register, and decision log.
 
