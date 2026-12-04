@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "erd",
+  "quality": "standard",
+  "specification": {
+    "path": "/Users/anajjar/code/beyondlgtm/.archify/erd-schema-20261204-171500/candidate.json",
+    "sha256": "73a4dacd5d31908d63aa197a82915588ddea17d679df56baf32aa836f8a35848",
+    "bytes": 6966
+  },
+  "artifact": {
+    "path": "/Users/anajjar/code/beyondlgtm/docs/diagrams/beyondlgtm-schema.html",
+    "sha256": "aa4dfcc35ce5dee5e8e19a1fa0f7b600854c3abff68edf5dff7850e755f3e840",
+    "bytes": 974182
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/anajjar/code/beyondlgtm/docs/diagrams/beyondlgtm-schema.finalize.json",
+    "summaryReceipt": "/Users/anajjar/code/beyondlgtm/docs/diagrams/beyondlgtm-schema.finalize-summary.json",
+    "browserCheckReceipt": "/Users/anajjar/code/beyondlgtm/docs/diagrams/beyondlgtm-schema.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.4",
+    "availableVersion": "3.3.4",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-04T08:57:25.004Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2317,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "routesOverSuggestedBends": 2
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [],
+      "detours": [
+        {
+          "relationship": {
+            "id": "progress_users",
+            "from": "user_progress",
+            "to": "users",
+            "label": "belongs to",
+            "collectionIndex": 4,
+            "artifactIndex": 5
+          },
+          "bends": 3,
+          "stretch": 1.051
+        },
+        {
+          "relationship": {
+            "id": "packs_users",
+            "from": "user_packs",
+            "to": "users",
+            "label": "purchased by",
+            "collectionIndex": 6,
+            "artifactIndex": 7
+          },
+          "bends": 4,
+          "stretch": 1.12
+        }
+      ],
+      "truncated": false
+    },
+    "repair": "Advisory only: this mode places or routes these relationships itself. Report them; do not remove relationships or meaning to reduce crossings."
+  }
+}

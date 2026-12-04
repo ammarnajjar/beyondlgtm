@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "c53cc1bb-4158-4ed3-84ce-d656e46d0b2d",
+  "status": "current",
+  "command": "deliver",
+  "type": "erd",
+  "input": "/Users/anajjar/code/beyondlgtm/.archify/erd-schema-20261204-171500/candidate.json",
+  "output": "/Users/anajjar/code/beyondlgtm/docs/diagrams/beyondlgtm-schema.html",
+  "specification": {
+    "sha256": "73a4dacd5d31908d63aa197a82915588ddea17d679df56baf32aa836f8a35848",
+    "bytes": 6966
+  },
+  "artifact": {
+    "sha256": "aa4dfcc35ce5dee5e8e19a1fa0f7b600854c3abff68edf5dff7850e755f3e840",
+    "bytes": 974182
+  }
+}
