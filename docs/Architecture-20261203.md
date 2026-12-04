@@ -225,7 +225,7 @@ Guest sessions don't need a server library. Store progress in localStorage on th
 
 ### Schema Change Policy
 
-`drizzle-kit push` applies schema changes directly to Turso. There are no migration files, no rollback SQL, and no versioned migrations. This means a schema change is **irreversible** in the database layer — there is no "undo."
+`drizzle-kit push` applies schema changes directly to Turso. There are no migration files, no rollback SQL, and no versioned migrations. This means a schema change is **irreversible** in the database layer. There is no "undo."
 
 For BeyondLGTM, rollback is not needed if schema changes follow one rule: **be backwards-compatible.**
 
@@ -300,7 +300,7 @@ Three commits, each independently rollbackable. Old column stays around during t
 - 8 flat tables, mostly inserts and selects
 - No batch jobs that transform existing data
 - No compliance requirements mandating point-in-time recovery
-- Customers at this stage are testing free challenges — if something goes wrong for a few hours, it affects a handful of users
+- Customers at this stage are testing free challenges - if something goes wrong for a few hours, it affects a handful of users
 - `SENTRY_DSN` catches 500 errors immediately
 - Cloudflare Pages rollback button (one click) reverts code to the previous deploy
 
@@ -1113,7 +1113,7 @@ console.log("Seeded initial data.");
 
 ### Tool: Sentry (`@sentry/nextjs`)
 
-Error tracking and performance monitoring. Catches 500 errors, frontend JS crashes, slow routes, and AI evaluation failures. Free tier: 5k errors/month — more than enough for the first 10k+ users.
+Error tracking and performance monitoring. Catches 500 errors, frontend JS crashes, slow routes, and AI evaluation failures. Free tier: 5k errors/month, which is more than enough for the first 10k+ users.
 
 **Setup:**
 ```bash
@@ -1142,7 +1142,7 @@ The wizard configures the DSN, creates `sentry.client.config.ts`, `sentry.server
 
 **Why not OpenTelemetry?** Overkill for a solo founder MVP. Sentry gives you 80% of what you need with 20% of the effort. Add OpenTelemetry later if you need custom traces across Cloudflare Pages + Workers + Turso.
 
-**When to add:** Week 1-2, alongside CI and auth setup. It is a one-time configuration — `bun add`, paste DSN, deploy. Zero ongoing maintenance. If you don't add it in foundation, you'll be debugging 500 errors blind until you remember to add it later.
+**When to add:** Week 1-2, alongside CI and auth setup. It is a one-time configuration. `bun add`, paste DSN, deploy. Zero ongoing maintenance. If you don't add it in foundation, you'll be debugging 500 errors blind until you remember to add it later.
 
 ---
 
@@ -1216,10 +1216,10 @@ Return JSON: {"score": 0-10, "feedback": "...", "rubric_breakdown": [{"criterion
 
 | Flow | Description |
 |---|---|
-| Stripe Managed Payments sends `payment.succeeded` | API Route at `/api/webhook/stripe-mp` |
+| Stripe Managed Payments sends `payment.succeeded` | API Route at `/app/api/webhook/route.ts` |
 | Verify signature | HMAC-SHA256 verification |
-| **Idempotency guard** | Store `event.id` in a `webhook_events` table. Skip processing if already seen. Prevents duplicate user_packs on Stripe retries. |
-| Find/create user | By email in Turso |
+| **Idempotency guard** | Check `user_packs` for existing active pack. Skip if user already has access. Prevents duplicate packs on Stripe retries. |
+| Find user | By `client_reference_id` (user.id, from checkout URL) |
 | Match product to pack | `product_id` → local `pack` record |
 | Create user_pack | `expires_at = NOW() + 90 days` |
 | Send welcome email | Via Resend |
@@ -1237,20 +1237,25 @@ Return JSON: {"score": 0-10, "feedback": "...", "rubric_breakdown": [{"criterion
 ```
 src/
   ├── app/
+  │   ├── not-found.tsx                    # 404 (App Router convention)
   │   ├── page.tsx                         # Landing page (static, zero JS)
   │   ├── courses/page.tsx                 # Course catalog
   │   ├── challenge/[slug]/page.tsx        # Challenge runner
   │   ├── dashboard/page.tsx               # Progress (auth required)
-  │   ├── pricing/page.tsx                 # Pack listing + buy buttons
+  │   ├── pricing/page.tsx                 # Pack listing
   │   ├── login/page.tsx                   # Magic link form
   │   ├── about/page.tsx                   # About page (static)
   │   └── api/
-  │       ├── auth/                        # Better Auth Server Actions
-  │       ├── challenge/                   # Challenge loading/submission
-  │       ├── sync/                        # Guest-to-auth sync
-  │       └── webhook/                     # Stripe MP webhooks
+  │       ├── auth/[...all]                # Better Auth catch-all
+  │       ├── challenge/
+  │       │   ├── route.ts                 # Session CRUD (GET/POST)
+  │       │   └── submit/
+  │       │       └── route.ts             # Submit answer (POST)
+  │       ├── sync/route.ts                # Guest-to-auth sync (POST)
+  │       └── webhook/route.ts             # Stripe MP webhook (POST)
   ├── components/
-  │   ├── ChallengeRunner.tsx              # Client component, step state
+  │   ├── ui/                              # shadcn/ui primitives
+  │   ├── ChallengeRunner.tsx              # Client component, TanStack Query
   │   ├── EvidencePanel.tsx                # Metric cards, log bubbles
   │   ├── ChoiceSelector.tsx               # Multiple choice buttons
   │   ├── AnalysisEditor.tsx               # Free-text input
@@ -1279,9 +1284,18 @@ src/
    ├── tests/
    │   ├── scenario-validation.test.ts      # Vitest: schema checks
    │   └── e2e/                             # Playwright: user flows
+   ├── scripts/
+   │   ├── validate-scenarios.ts            # Build-time Zod validation
+   │   └── seed.ts                          # DB seed (courses, challenges, packs)
   └── public/
       └── og-image.png                     # Open Graph image for social sharing
 ```
+
+Root-level:
+- `preview-scenario.html` - Scenario authoring tool
+- `.wrangler.jsonc` - Workers config (nodejs_compat, compatibility_date, bindings)
+- `.github/workflows/ci.yml` - CI pipeline
+- `.env.local.example` - Env var definitions
 
 ### Hydration strategy
 

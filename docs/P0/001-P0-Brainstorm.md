@@ -208,7 +208,7 @@ These need answers before implementation starts. I'm listing my best guess assum
 
 **Answer:** Pushing to main triggers Cloudflare auto-deploy. CI does validation + `drizzle-kit push` on main. No separate deployment command needed. CI env vars: `DATABASE_URL`, `CLOUDFLARE_API_TOKEN`. Pages/Workers env vars: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `AI_PROVIDER`, `DEEPINFRA_API_TOKEN`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SENTRY_DSN`.
 
-**Schema change policy:** All database changes are additive (add table, add nullable column, add index). Never drop, never change types. This means old code versions always work with new schema — no migration files, no rollback risk at launch. See Architecture-20261203.md Section 2 for full policy.
+**Schema change policy:** All database changes are additive (add table, add nullable column, add index). Never drop, never change types. This means old code versions always work with new schema. No migration files, no rollback risk at launch. See Architecture-20261203.md Section 2 for full policy.
 
 ---
 
@@ -363,7 +363,7 @@ Based on the answers to the above, here's my proposed P0 scope:
 
 **Tasks:**
 
-1. Create Cloudflare Worker project (`wrangler init`)
+1. Create Cloudflare Worker project (`wrangler init`), create `.wrangler.jsonc` with bindings
 2. Implement DeepInfra API client in `workers/lib/deepinfra.ts`
 3. Implement OpenRouter API client in `workers/lib/openrouter.ts`
 4. Implement Local provider in `workers/lib/local.ts`
@@ -385,14 +385,13 @@ Based on the answers to the above, here's my proposed P0 scope:
 
 **Tasks:**
 
-1. Create session creation endpoint (Server Action)
-2. Create step response save endpoint
-3. Create session retrieval endpoint
-4. Implement guest session (localStorage → Turso)
-5. Implement guest-to-auth sync on sign-up
-6. Implement anonymous session linking (guest creates account → links session)
-7. Add session state to ChallengeRunner (TanStack Query or manual fetch)
-8. Persist across page refresh, browser close, device switch
+1. Define guest session shape in localStorage: `{ session_id, current_challenge_slug, current_step, answers[], created_at }`
+2. Create session CRUD endpoints (Server Actions in `src/lib/sync.ts`)
+3. Implement guest session storage (localStorage with above shape)
+4. Implement guest-to-auth sync on sign-up (merge localStorage → Turso)
+5. Implement anonymous session linking (guest creates account → links session)
+6. Use TanStack Query for session state in ChallengeRunner and Dashboard
+7. Persist across page refresh, browser close, device switch
 
 **Deliverable:** Guest plays → signs up → progress is saved and visible on dashboard.
 
@@ -404,14 +403,13 @@ Based on the answers to the above, here's my proposed P0 scope:
 
 **Tasks:**
 
-1. Create courses and challenges table seeding (insert both scenarios)
-2. Implement course loading from database
-3. Build level unlock logic (complete step N → unlock step N+1)
-4. Update ChallengeRunner to check access (pack owned + unlocked)
-5. Build dashboard progress display (progress bar, level grid)
-6. Add locked challenge states (padlock icon, "Buy pack to unlock")
-7. Implement 90-day pack access check (expires_at > NOW())
-8. Add "No pack" state to dashboard with buy CTA
+1. Implement course loading from database
+2. Build level unlock logic (complete step N → unlock step N+1)
+3. Update ChallengeRunner to check access (pack owned + unlocked)
+4. Build dashboard progress display (progress bar, level grid)
+5. Add locked challenge states (padlock icon, "Buy pack to unlock")
+6. Implement 90-day pack access check (expires_at > NOW())
+7. Add "No pack" state to dashboard with buy CTA
 
 **Deliverable:** Course/level progression works, dashboard reflects real progress, paywall gates paid content.
 
@@ -426,12 +424,12 @@ Based on the answers to the above, here's my proposed P0 scope:
 1. Create packs table, seed €29 and €49 packs
 2. Create Stripe Managed Payments products in Stripe dashboard
 3. Build `/pricing` page with pack cards and buy buttons
-4. Generate Stripe hosted checkout URL (Server Action)
-5. Implement webhook handler at `/api/webhook/stripe-mp`
+4. Generate Stripe hosted checkout URL (Server Action, require auth before checkout)
+5. Implement webhook handler at `/app/api/webhook/route.ts`
 6. Add HMAC-SHA256 signature verification
 7. On `payment.succeeded`: create user_pack, set expires_at
-8. Handle edge cases: duplicate payments, expired links, user not found
-9. Test webhook locally with `stripe listen --forward-to`
+8. Handle edge cases: duplicate payments (check user_packs for active pack), expired links, user not found
+9. Test webhook locally with `stripe login` → `stripe listen --forward-to localhost:3000/api/webhook` → copy signing secret → `stripe trigger payment_intent.succeeded`
 10. Update dashboard to show active pack status and expiry
 
 **Deliverable:** End-to-end purchase flow works. User pays, gets access, dashboard reflects it.
@@ -467,9 +465,8 @@ Based on the answers to the above, here's my proposed P0 scope:
 1. Set up production environment variables (Pages + Workers)
 2. Connect custom domain (beyondlgtm.com) via Cloudflare Registrar
 3. Enable Cloudflare Analytics
-4. Set up Workers auto-deploy in Pages build step
-5. Create `wrangler.toml` with production configuration
-6. Run full end-to-end test on production staging
+4. Verify Workers auto-deploy via Pages on main push
+5. Run full end-to-end test on production staging
 7. Write launch checklist (domain, env vars, webhook, email delivery)
 8. Prepare launch content (HN post, Reddit post, Dev.to post)
 9. Soft launch (friends/colleagues), collect feedback
@@ -500,6 +497,7 @@ Based on the answers to the above, here's my proposed P0 scope:
 ```
 src/
   ├── app/
+  │   ├── not-found.tsx               # 404 (App Router convention)
   │   ├── page.tsx                    # Landing page (static)
   │   ├── courses/page.tsx            # Course catalog
   │   ├── challenge/[slug]/page.tsx   # Challenge runner
@@ -508,12 +506,16 @@ src/
   │   ├── login/page.tsx              # Magic link form
   │   ├── about/page.tsx              # About page
   │   └── api/
-  │       ├── auth/                   # Better Auth Server Actions
-  │       ├── challenge/              # Challenge loading/submission
-  │       ├── sync/                   # Guest-to-auth sync
-  │       └── webhook/                # Stripe MP webhooks
+  │       ├── auth/[...all]           # Better Auth catch-all
+  │       ├── challenge/
+  │       │   ├── route.ts            # Session CRUD (GET/POST)
+  │       │   └── submit/
+  │       │       └── route.ts        # Submit answer (POST)
+  │       ├── sync/route.ts           # Guest-to-auth sync (POST)
+  │       └── webhook/route.ts        # Stripe MP webhook (POST)
   ├── components/
-  │   ├── ChallengeRunner.tsx         # Client component, step state
+  │   ├── ui/                         # shadcn/ui primitives
+  │   ├── ChallengeRunner.tsx         # Client component, TanStack Query
   │   ├── EvidencePanel.tsx           # Metrics cards, log bubbles
   │   ├── ChoiceSelector.tsx          # Multiple choice buttons
   │   ├── AnalysisEditor.tsx          # Free-text input
@@ -550,9 +552,18 @@ src/
 ├── tests/
 │   ├── scenario-validation.test.ts   # Vitest: schema checks
 │   └── e2e/                          # Playwright: user flows
+├── scripts/
+│   ├── validate-scenarios.ts         # Build-time Zod validation
+│   └── seed.ts                       # DB seed (courses, challenges, packs)
 └── public/
     └── og-image.png                  # Open Graph image for social sharing
 ```
+
+Root-level:
+- `preview-scenario.html` - Scenario authoring tool
+- `.wrangler.jsonc` - Workers config (nodejs_compat, compatibility_date, bindings)
+- `.github/workflows/ci.yml` - CI pipeline
+- `.env.local.example` - Env var definitions
 
 ---
 

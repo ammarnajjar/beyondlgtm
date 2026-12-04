@@ -44,14 +44,18 @@ P0 = the minimal working product that validates demand.
 9. Create `/` landing page (hero, CTA, pricing preview)
 10. Create `/pricing` page (pack cards, buy buttons)
 11. Set up CI pipeline (`.github/workflows/ci.yml`) - validate-scenarios, lint, test, build; `drizzle-kit push` on main push only
-12. Create `preview-scenario.html` - static preview, reads JSON, renders UI
-13. Author Scenario #1 JSON (iterate in preview HTML as you go)
-14. Set up Zod validation for challenge JSON (build-time)
-15. Install `@sentry/nextjs`, configure DSN, verify test error appears in dashboard
+12. Create `scenarios/` directory
+13. Create `preview-scenario.html` - static preview, reads JSON, renders UI
+14. Author Scenario #1 JSON (iterate in preview HTML as you go; parallel with tasks 12-15)
+15. Create `scripts/validate-scenarios.ts` + Zod schema for build-time validation
+16. Create `scripts/seed.ts` - seed courses, challenges, packs tables
+17. Create `wrangler.jsonc` - Workers config (nodejs_compat, compatibility_date, bindings)
+18. Install TanStack Query (`@tanstack/react-query`)
+19. Install `@sentry/nextjs`, configure DSN, verify test error appears in dashboard
 
 **Deliverable:** App runs locally, auth works, CI validates scenarios on push,
 scenario #1 authoring in progress with visual feedback via preview HTML,
-Sentry capturing errors from day one.
+seed script ready, TanStack Query installed, Sentry capturing errors from day one.
 
 **Phase gate:** `bunx next build` succeeds. Better Auth login flow works end-to-end.
 CI passes on a broken scenario JSON.
@@ -63,16 +67,19 @@ This is the core loop. Polish until it's fun with mock data before wiring in AI.
 
 **Tasks:**
 
-1. Create `ChallengeRunner` client component (progress bar, step indicator, navigation)
-2. Build `EvidencePanel` - metric cards (2-col mobile grid), log chat bubbles
-3. Build `ChoiceSelector` - multiple choice buttons, selected state, next/submit button
-4. Build `AnalysisEditor` - free-text textarea, character counter, submit button
-5. Build `FeedbackDisplay` - score bar, feedback text, "Next step" button
-6. Wire up challenge loading from JSON files (cached server-side read)
-7. Implement step progression logic (step 1 → 2 → 3, with layer labels)
-8. Add loading states, error states, retry logic
-9. Mobile layout polish (touch targets >= 44px, single-column flow)
-10. Create `/challenge/[slug]/page.tsx` route
+1. Install `@tanstack/react-query` (done in W1-2)
+2. Create `ChallengeRunner` client component (progress bar, step indicator, navigation; uses TanStack Query for session state)
+3. Build `EvidencePanel` - metric cards (2-col mobile grid), log chat bubbles
+4. Build `ChoiceSelector` - multiple choice buttons, selected state, next/submit button
+5. Build `AnalysisEditor` - free-text textarea, character counter, submit button
+6. Build `FeedbackDisplay` - score bar, feedback text, "Next step" button
+7. Create `src/lib/json.ts` - `fs.readFile` with `cache: 'force-cache'` for scenario loading, `revalidatePath()` for cache invalidation
+8. Wire up challenge loading from JSON files (server-side, cached)
+9. Implement step progression logic (step 1 → 2 → 3, with layer labels)
+10. Use TanStack Query for ChallengeRunner session state (loading, data, error, refetch)
+11. Add loading states, error states, retry logic
+12. Mobile layout polish (touch targets >= 44px, single-column flow)
+13. Create `/challenge/[slug]/page.tsx` route
 
 **Deliverable:** User can play through Scenario #1 end-to-end with mock AI responses.
 
@@ -93,9 +100,8 @@ No horizontal scroll on 375px viewport.
 6. Implement prompt construction from challenge JSON + user answer
 7. Add JSON parsing + validation of AI response
 8. Implement fallback behavior (return `expected_score` if AI fails)
-9. Create `wrangler.toml` with local + production configuration
-10. Test with real scenario data across all 3 providers
-11. Configure `.env.local`, `.env.test`, `.env.production` files
+9. Test with real scenario data across all 3 providers
+10. Configure `.env.local`, `.env.test`, `.env.production` files
 
 **Deliverable:** AI evaluates real answers, consistent scoring across environments,
 fallback works when provider is unavailable.
@@ -110,15 +116,16 @@ Guest-to-auth merge is the hard part. Budget extra time for edge cases.
 
 **Tasks:**
 
-1. Create session creation endpoint (Server Action)
-2. Create step response save endpoint (Server Action)
-3. Create session retrieval endpoint (Server Action)
-4. Implement guest session (localStorage → Turso, with session_id sync)
-5. Implement guest-to-auth sync on sign-up (merge localStorage → Turso)
-6. Implement anonymous session linking (guest creates account → links session)
-7. Add session state to ChallengeRunner (TanStack Query or manual fetch)
-8. Persist across page refresh, browser close, device switch
-9. Handle edge cases: multiple sessions, abandoned sessions, stale localStorage
+1. Define guest session shape in localStorage: `{ session_id, current_challenge_slug, current_step, answers[], created_at }`
+2. Create session creation endpoint (Server Action in `src/lib/sync.ts`)
+3. Create step response save endpoint (Server Action in `src/lib/sync.ts`)
+4. Create session retrieval endpoint (Server Action in `src/lib/sync.ts`)
+5. Implement guest session storage (localStorage with above shape)
+6. Implement guest-to-auth sync on sign-up (Server Action: merge localStorage into Turso)
+7. Implement anonymous session linking (guest creates account → links session)
+8. Use TanStack Query for session state in ChallengeRunner and Dashboard
+9. Persist across page refresh, browser close, device switch
+10. Handle edge cases: multiple sessions, abandoned sessions, stale localStorage
 
 **Deliverable:** Guest plays → signs up → progress is saved and visible on dashboard.
 
@@ -131,14 +138,13 @@ Guest signs up → old progress transfers to user account.
 
 **Tasks:**
 
-1. Seed courses and challenges tables (insert both scenarios at build time)
-2. Implement course loading from database
-3. Build level unlock logic (complete step N → unlock step N+1)
-4. Update ChallengeRunner to check access (pack owned + unlocked)
-5. Build dashboard progress display (progress bar, level grid)
-6. Add locked challenge states (padlock icon, "Buy pack to unlock")
-7. Implement 90-day pack access check (`expires_at > NOW()`)
-8. Add "No pack" state to dashboard with buy CTA
+1. Implement course loading from database
+2. Build level unlock logic (complete step N → unlock step N+1)
+3. Update ChallengeRunner to check access (pack owned + unlocked)
+4. Build dashboard progress display (progress bar, level grid)
+5. Add locked challenge states (padlock icon, "Buy pack to unlock")
+6. Implement 90-day pack access check (`expires_at > NOW()`)
+7. Add "No pack" state to dashboard with buy CTA
 
 **Deliverable:** Course/level progression works, dashboard reflects real progress,
 paywall gates paid content.
@@ -152,24 +158,23 @@ user_packs row exists with `expires_at > NOW()`. Dashboard shows correct scores.
 
 **Tasks:**
 
-1. Create packs table, seed €29 and €49 packs in DB
+1. Create packs table, seed €29 and €49 packs in DB (seed script runs on `next build`)
 2. Create Stripe Managed Payments products in Stripe dashboard
 3. Build `/pricing` page with pack cards and buy buttons (already done in W1-2,
    now wire to real Stripe checkout)
-4. Generate Stripe hosted checkout URL (Server Action)
-5. Implement webhook handler at `/api/webhook/stripe-mp`
+4. Generate Stripe hosted checkout URL (Server Action, requires auth, redirect to `/login` if not authenticated)
+5. Implement webhook handler at `/app/api/webhook/route.ts` (POST only)
 6. Add HMAC-SHA256 signature verification
 7. On `payment.succeeded`: create user_pack, set `expires_at = NOW() + 90 days`
-8. Handle edge cases: duplicate payments, expired links, user not found
-9. Implement idempotency guard (store `event.id` in `webhook_events` table)
-10. Test webhook locally with `stripe listen --forward-to localhost`
-11. Update dashboard to show active pack status and expiry
+8. Handle edge cases: duplicate payments (check `user_packs` for active pack), expired links, user not found
+9. Test webhook locally: `stripe login` → `stripe listen --forward-to localhost:3000/api/webhook` → copy signing secret to `.env.local` → `stripe trigger payment_intent.succeeded`
+10. Update dashboard to show active pack status and expiry
 
 **Deliverable:** End-to-end purchase flow works. User pays, gets access,
 dashboard reflects it.
 
 **Phase gate:** Test checkout with Stripe test mode. Webhook processes `payment.succeeded`.
-Dashboard shows pack access after purchase. Duplicate webhook events ignored.
+Dashboard shows pack access after purchase. Duplicate payments handled via active pack check.
 
 ### Week 8: Scenario #2 + Polish
 
@@ -219,7 +224,7 @@ Stripe webhook fires in production, emails send via Resend.
 
 | Variable | Local | Testing | Production |
 |---|---|---|---|
-| `DATABASE_URL` | `file:dev.db` | `libsql://...` | `libsql://...` |
+| `DATABASE_URL` | `libsql://file:./dev.db` | `libsql://...` | `libsql://...` |
 | `BETTER_AUTH_SECRET` | any string | any string | random 32+ chars |
 | `RESEND_API_KEY` | empty | test key | production key |
 | `AI_PROVIDER` | `local` | `openrouter` | `deepinfra` |
@@ -285,18 +290,24 @@ beyondlgtm/
   src/
     ├── app/
     │   ├── page.tsx                     # Landing (static, zero JS)
+    │   ├── not-found.tsx                # 404 (App Router convention)
     │   ├── courses/page.tsx             # Course catalog
-    │   ├── challenge/[slug]/page.tsx    # Challenge runner route
+    │   ├── challenge/[slug]/page.tsx    # Challenge runner
     │   ├── dashboard/page.tsx           # Progress (auth required)
-    │   ├── pricing/page.tsx             # Pack listing + checkout
+    │   ├── pricing/page.tsx             # Pack listing
     │   ├── login/page.tsx               # Magic link form
-    │   ├── not-found.tsx                # 404
+    │   ├── about/page.tsx               # About page
     │   └── api/
-    │       ├── auth/                    # Better Auth Server Actions
-    │       ├── challenge/               # Session CRUD (Server Actions)
-    │       └── webhook/stripe-mp/       # Webhook handler
+    │       ├── auth/[...all]            # Better Auth catch-all
+    │       ├── challenge/
+    │       │   ├── route.ts             # Session CRUD (GET/POST)
+    │       │   └── submit/
+    │       │       └── route.ts         # Submit answer (POST)
+    │       ├── sync/route.ts            # Guest-to-auth sync (POST)
+    │       └── webhook/route.ts         # Stripe MP webhook (POST)
     ├── components/
-    │   ├── ChallengeRunner.tsx          # Client component, step flow
+    │   ├── ui/                          # shadcn/ui primitives
+    │   ├── ChallengeRunner.tsx          # Client component, TanStack Query
     │   ├── EvidencePanel.tsx            # Metrics cards, log bubbles
     │   ├── ChoiceSelector.tsx           # Multiple choice, selected state
     │   ├── AnalysisEditor.tsx           # Free-text, character counter
@@ -304,33 +315,45 @@ beyondlgtm/
     │   ├── CourseGrid.tsx               # Course cards
     │   ├── PackCard.tsx                 # Pack listing cards
     │   ├── MagicLinkForm.tsx            # Email input + submit
-    │   └── ui/                          # shadcn/ui primitives
+    │   ├── DashboardProgress.tsx        # Progress bar, level grid
+    │   └── PaywallModal.tsx             # Buy CTA, locked challenges
+    ├── layouts/
+    │   ├── Base.tsx                     # Site-wide layout
+    │   └── Challenge.tsx                # Challenge-specific layout
     ├── lib/
-    │   ├── evaluate.ts                  # AI provider dispatch
     │   ├── auth.ts                      # Better Auth config
     │   ├── db.ts                        # Drizzle/Turso helpers
     │   ├── json.ts                      # Scenario JSON loader + cache
-    │   └── packs.ts                     # Pack access checks
+    │   ├── evaluate.ts                  # AI provider dispatch
+    │   ├── guest.ts                     # Guest session localStorage
+    │   ├── packs.ts                     # Pack access checks
+    │   ├── stripe.ts                    # Stripe MP client
+    │   └── sync.ts                      # Guest-to-auth Server Action
     ├── scenarios/                       # Scenario JSON files
-    │   └── 001-production-regression.json
+    │   ├── 001-production-regression.json
+    │   └── 002-flawed-pr.json
+    ├── drizzle/
+    │   └── schema.ts                    # All 8 tables
+    ├── tests/
+    │   ├── scenario-validation.test.ts  # Vitest: JSON schema
+    │   └── e2e/                         # Playwright: user flows
     ├── scripts/
-    │   └── validate-scenarios.ts        # Build-time Zod validation
+    │   ├── validate-scenarios.ts        # Build-time Zod validation
+    │   └── seed.ts                      # DB seed (courses, challenges, packs)
   ├── workers/
-    ├── index.ts                         # Worker entry
-    ├── evaluate.ts                      # AI evaluation route
-    └── lib/
-        ├── deepinfra.ts
-        ├── openrouter.ts
-        ├── local.ts
-        └── parse.ts
-  ├── drizzle/
-    └── schema.ts                        # All 8 tables
+    │   ├── index.ts                     # Worker entry
+    │   ├── evaluate.ts                  # AI evaluation handler
+    │   └── lib/
+    │       ├── deepinfra.ts
+    │       ├── openrouter.ts
+    │       ├── local.ts
+    │       └── parse.ts
   ├── public/
-    └── og-image.png                     # Static OG image
+    │   └── og-image.png                 # Static OG image
   ├── preview-scenario.html              # Scenario authoring tool
-  ├── .env.local.example                 # All env var definitions
-  ├── wrangler.toml                      # Cloudflare Workers config
-  └── .github/workflows/ci.yml           # CI pipeline
+  ├── .wrangler.jsonc                    # Workers config
+  ├── .github/workflows/ci.yml           # CI pipeline
+  └── .env.local.example                 # Env var definitions
 ```
 
 ---
@@ -362,7 +385,7 @@ From **P0 Brainstorm**:
 From **Architecture Sec 24**:
 - Guest sessions and dashboard shell included in foundation
 - Workers setup + configuration included in AI week
-- Idempotency guard in payments
+- Idempotency via user_packs active-check (no webhook_events table)
 - 3-environment AI strategy (local/openrouter/deepinfra)
 - 90-day pack access window enforcement
 
@@ -390,3 +413,10 @@ From **AGENTS.md**:
 | 10 | No i18n at launch | English only | Solo founder. Focus on one language, one market, validate demand first. |
 | 11 | Cloudflare auto-deploy | Push to main triggers auto-deploy | Pages + Workers bundled. CI does validation + `drizzle-kit push` on main only. One-click rollback in Cloudflare dashboard. |
 | 12 | Schema change policy | Additive-only | Never drop, never change types. Old code always works with new schema. No migration files, no rollback risk at launch. |
+| 13 | TanStack Query for React state | Yes | Replaces manual fetch + useState. Automatic caching, refetch on focus, invalidation after sync. +11KB gzipped bundle. |
+| 14 | Guest session shape | `{ session_id, current_challenge_slug, current_step, answers[], created_at }` | Minimum viable. Expand later with timestamp, score, completed_at. |
+| 15 | Payment auth gate | Login required before checkout | Eliminates lookup-by-email problem. `client_reference_id: user.id` → webhook creates `user_pack`. |
+| 16 | Webhook idempotency | `user_packs` active-check | No `webhook_events` table. Check for existing active pack on duplicate payments. |
+| 17 | Webhook handler path | `/app/api/webhook/route.ts` | One payment provider. Simple standard path. No `/stripe-mp` suffix. |
+| 18 | Seed script | Separate file + build chain | `package.json` `"build": "next build && bun scripts/seed.ts"`. Flexible, runs on CI and local. |
+| 19 | Local database | `libsql://file:./dev.db` | SQLite-compatible, no external server needed. Drizzle `push` works with file:// |
