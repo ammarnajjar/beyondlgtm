@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "prepare": "simple-git-hooks"
+    "prepare": "simple-git-hooks",
+    "ci": "biome check . && vitest run --pass-with-no-tests && [ -f scripts/validate-scenarios.ts ] && bun scripts/validate-scenarios.ts; next build"
   },
   "simple-git-hooks": {
     "pre-commit": "npx lint-staged"
