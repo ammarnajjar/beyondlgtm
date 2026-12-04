@@ -2,7 +2,7 @@
 title: "BeyondLGTM - P0 Implementation Brainstorm"
 updated: 2026-12-03
 status: draft
-sources: [Evaluation-20261201.md, Architecture-20261203.md]
+sources: [P0 table itemization, Architecture-20261203.md]
 ---
 # BeyondLGTM - P0 Implementation Brainstorm
 
@@ -38,13 +38,13 @@ These items come from existing docs and require no further decision:
 | Pricing                | €29 single pack, €49 full pack, 90-day access                                                                          | Architecture-20261203.md |
 | AI strategy            | 3 environments (local, openrouter, deepinfra), adapter pattern                                                         | Architecture-20261203.md |
 | Mobile-first           | Hard requirement, cards over tables, chat-bubble logs                                                                  | Architecture-20261203.md |
-| Content at launch      | 2 scenarios (incident response + code review)                                                                          | Evaluation-20261201.md   |
+| Content at launch      | 2 scenarios (incident response + code review)                                                                          | P0 table itemization   |
 | Guest experience       | Free challenge before sign-up, not required for first play                                                             | Architecture-20261203.md |
 | Fallback               | Return expected\_score from JSON if AI fails                                                                           | Architecture-20261203.md |
-| Content authoring time | \~22-25h per scenario                                                                                                  | Evaluation-20261201.md   |
-| Dev effort             | \~175 hours                                                                                                            | Evaluation-20261201.md   |
-| Total P0 effort        | \~225 hours (175 dev + 50 content)                                                                                     | Evaluation-20261201.md   |
-| Timeline               | 15 weeks at 15hrs/week                                                                                                 | Evaluation-20261201.md   |
+| Content authoring time | 22-25h per scenario | P0 decision |
+| Dev effort             | 166 hours                                                                                                            | P0 table itemization   |
+| Total P0 effort        | 216 hours (166 dev + 50 content) | P0 table itemization |
+| Timeline               | ~14.5 weeks at 15hrs/week | P0 table itemization |
 
 
 ---
@@ -66,7 +66,7 @@ These need answers before implementation starts. I'm listing my best guess assum
 
 **Decision needed:** How many courses at launch? Which names?
 
- **Answer:** 1 course, "Fundamentals" is a good name.
+**Answer:** 1 course, "Fundamentals" is a good name.
 
 ---
 
@@ -83,7 +83,7 @@ These need answers before implementation starts. I'm listing my best guess assum
 
 **Decision needed:** How many free challenges? Which scenario?
 
- **Answer:** Exactly 1 free challenge (Scenario #1, "Production Regression")
+**Answer:** Exactly 1 free challenge (Scenario #1, "Production Regression")
 
 ---
 
@@ -98,7 +98,7 @@ These need answers before implementation starts. I'm listing my best guess assum
 
 **Decision needed:** What's the primary CTA after free challenge? Buy or sign-up?
 
- **Answer:** Buy or sign-up (two CTAs after free challenge: "Buy pack" and "Create account")
+**Answer:** Buy or sign-up (two CTAs after free challenge: "Buy pack" and "Create account")
 
 ---
 
@@ -116,7 +116,7 @@ These need answers before implementation starts. I'm listing my best guess assum
 
 **Decision needed:** What exact content goes in each pack?
 
- **Answer:** €29 = 1 scenario. €49 = both scenarios (1 course with 2 levels).
+**Answer:**€29 = 1 scenario. €49 = both scenarios (1 course with 2 levels).
 
 ---
 
@@ -135,7 +135,7 @@ These need answers before implementation starts. I'm listing my best guess assum
 
 **Decision needed:** Is this the right page set? Any pages I'm missing or shouldn't build?
 
- **Answer:**  Missing pages: /about
+**Answer:** Missing pages: /about
 
 ---
 
@@ -157,7 +157,7 @@ These need answers before implementation starts. I'm listing my best guess assum
 
 **Decision needed:** Opt-in or default-with-opt-out for email list? This affects compliance (GDPR) and list quality.
 
- **Answer:** Opt-in
+**Answer:** Opt-in
 
 ---
 
@@ -174,11 +174,10 @@ These need answers before implementation starts. I'm listing my best guess assum
 
 **Decision needed:** What belongs in the dashboard? What can wait for v2?
 
- **Answer:** What belongs in the dashboard:
+**Answer:** What belongs in the dashboard:
 
 - Current progress (progress bar + level grid for enrolled courses)
-
-- Available  challenges (current =&gt; unlocked/ next one =&gt; locked)
+- Available challenges (current → unlocked, next one → locked)
 
 ---
 
@@ -192,7 +191,7 @@ These need answers before implementation starts. I'm listing my best guess assum
 
 **Decision needed:** Confirm these titles, or provide alternatives. Any preference on scenario naming conventions?
 
- **Answer:** Assumptions confirmed.
+**Answer:** Assumptions confirmed.
 
 ---
 
@@ -207,7 +206,7 @@ These need answers before implementation starts. I'm listing my best guess assum
 
 **Decision needed:** Should Workers deployment be automated in Pages build step, or separate `wrangler deploy` in CI? The Architecture doc mentions both options.
 
- **Answer:** pushing to main should be enough. Cloudflare Pages can be configured to deploy on push to main or to a feature branch.
+**Answer:** Pushing to main should be enough. Cloudflare Pages can be configured to deploy on push to main or to a feature branch.
 
 ---
 
@@ -217,7 +216,7 @@ These need answers before implementation starts. I'm listing my best guess assum
 
 **Decision needed:** Any metrics Cloudflare Analytics can't track that you want custom tracking for?
 
-  **Answer:** not for now, start simple.
+**Answer:** Not for now, start simple.
 
 ---
 
@@ -229,7 +228,7 @@ These need answers before implementation starts. I'm listing my best guess assum
 
 **Decision needed:** Confirmed that hosted checkout redirect is acceptable UX for P0?
 
- **Answer:** confirmed.
+**Answer:** Confirmed.
 
 ---
 
@@ -249,11 +248,11 @@ This lets the founder iterate on JSON content and see rendered UI immediately, m
 
 **Decision: No localization at launch.** English-only for the entire MVP. Three reasons:
 
-1. **Content bottleneck is real** — 22-25h per scenario. Translating multiplies authoring time. Scenarios are language-dependent (wordplay, cultural context, team dynamics, corporate speak).
-2. **Solo founder constraint** — 15hrs/week. Every hour spent on i18n infrastructure + translated content is an hour not spent on the core loop.
-3. **Market signal not there yet** — If nobody is buying in English, translating will not fix product-market fit. If a language segment needs this, you will get the signal from paying users before investing.
+1. **Content bottleneck is real** - 22-25h per scenario. Translating multiplies authoring time. Scenarios are language-dependent (wordplay, cultural context, team dynamics, corporate speak).
+2. **Solo founder constraint** - 15hrs/week. Every hour spent on i18n infrastructure + translated content is an hour not spent on the core loop.
+3. **Market signal not there yet** - If nobody is buying in English, translating will not fix product-market fit. If a language segment needs this, you will get the signal from paying users before investing.
 
-**v2+:** Add a `isEnglishOnly` boolean per challenge. Zero upfront cost — no i18n library, no `NEXT_LOCALE` routing, no translation keys. When demand arrives, add Next.js i18n routing then.
+**v2+:** Add a `isEnglishOnly` boolean per challenge. Zero upfront cost - no i18n library, no `NEXT_LOCALE` routing, no translation keys. When demand arrives, add Next.js i18n routing then.
 
 ---
 
@@ -599,10 +598,11 @@ Full schema matches Architecture-20261203.md Section 11.
 | Deployment       | Push to main triggers deploy       | 2026-12-03 | P0 Q10                   |
 | Checkout         | Hosted redirect (Stripe)          | 2026-12-03 | P0 Q12                   |
 | Scenario authoring | Local HTML preview for feedback loop | 2026-12-03 | P0 Q13                   |
+| Localization     | English-only at launch            | 2026-12-04 | P0 Q14                   |
 
 
 ---
 
 ## 10. All Questions Answered
 
-All 13 open questions resolved. Decision log above captures every answer. Ready to convert to spec.
+All 14 open questions resolved. Decision log above captures every answer. Ready to convert to spec.

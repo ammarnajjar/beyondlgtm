@@ -17,11 +17,11 @@ sources: [Evaluation-20261201.md, user decisions, web research, architecture cha
 
 | Constraint | Value |
 |---|---|
-| Capacity | 15hrs/week, ~175h dev budget for MVP |
+| Capacity | 15hrs/week, ~166h dev budget for MVP |
 | Budget | EUR 300/mo max run rate (target: under EUR 10/mo) |
 | Team | Solo founder. No ops experience. |
 | Core loop | Visitor plays challenge → AI evaluates free-text → user signs up → buys pack |
-| Content model | JSON-defined challenges with Zod validation, 22-30h to author per scenario |
+| Content model | JSON-defined challenges with Zod validation, 22-25h to author per scenario |
 | Auth model | Email magic links (no passwords). Non-authenticated first challenge allowed. |
 | Payment model | One-time packs (EUR 29 / EUR 49). 90-day access window. Global customers. |
 | AI role | Server-side evaluation of free-text answers. Rubric-based. Requires consistent JSON output. |
@@ -77,9 +77,9 @@ export default nextConfig;
 ```
 
 **Fields:**
-- `images.remotePatterns` — allows OG image CDN (if using dynamic OG in v2+). Static OG image doesn't need this.
-- `reactStrictMode` — default `true` in Next.js 16. No change needed.
-- `serverExternalPackages` — not needed. No external packages require edge bundling.
+- `images.remotePatterns` - allows OG image CDN (if using dynamic OG in v2+). Static OG image doesn't need this.
+- `reactStrictMode` - default `true` in Next.js 16. No change needed.
+- `serverExternalPackages` - not needed. No external packages require edge bundling.
 
 ---
 
@@ -380,7 +380,7 @@ For MVP (magic link emails + purchase confirmations), volume will be <1,000 emai
 | Setup time | ~10 minutes | 30-60 minutes | 20-30 minutes | 10+ hours for same component count |
 | Mobile-first | Yes (small-*, md:*, lg:* breakpoints) | Yes | Yes | Manual |
 
-shadcn/ui is the default React component system in 2026. It ships 40+ accessible components built on Radix primitives and Tailwind CSS. Components are copied into the project. They are not installed as a dependency. This means zero zero upgrade conflicts and full source control.
+shadcn/ui is the default React component system in 2026. It ships 40+ accessible components built on Radix primitives and Tailwind CSS. Components are copied into the project. They are not installed as a dependency. This means zero upgrade conflicts and full source control.
 
 Specific benefits for this project:
 - **Cloudflare Pages compatible**: no Node.js dependencies, pure React + Tailwind, works on edge runtime
@@ -396,7 +396,7 @@ Specific benefits for this project:
 
 ### Dark/Light Mode
 
-Decision: **System preference only at launch.** Respects the user's OS `prefers-color-scheme` setting. No toggle, no localStorage persistence. Dark mode is the default on shadcn/ui with Tailwind v4 — it just works. Adding a toggle is 2-3 hours of work but the UX gain is marginal for a practice tool used in short sessions.
+Decision: **System preference only at launch.** Respects the user's OS `prefers-color-scheme` setting. No toggle, no localStorage persistence. Dark mode is the default on shadcn/ui with Tailwind v4 - it just works. Adding a toggle is 2-3 hours of work but the UX gain is marginal for a practice tool used in short sessions.
 
 **v2+:** Consider user toggle with localStorage if analytics show users manually changing their system theme frequently.
 
@@ -760,11 +760,11 @@ Fix the above and rebuild.
 Scenarios are served via **cached server-side read**. Since content is authored on disk and not user-generated, the server reads the JSON once at module load time, caches it in memory, and serves from cache. A rebuild triggers a re-read.
 
 ```typescript
-// lib/json.ts — reads scenarios from disk
+// lib/json.ts - reads scenarios from disk
 import { readFileSync } from "fs";
 import { join } from "path";
 
-// Module-level cache — reads once, serves forever
+// Module-level cache - reads once, serves forever
 const _cache: Record<string, unknown> = {};
 
 export function loadScenario(slug: string): unknown {
@@ -964,11 +964,11 @@ Guest data stored in `localStorage` as JSON. Structure agreed between frontend a
 ```
 
 **Key fields:**
-- `sessionId` — generated on first visit, persists across refreshes
-- `currentChallenge` — slug of the challenge being played
-- `currentStep` — step number (0 means no steps completed yet)
-- `steps` — keyed by step number, stores choice + analysis per completed step
-- `startedAt` — ISO 8601 timestamp of session creation
+- `sessionId` - generated on first visit, persists across refreshes
+- `currentChallenge` - slug of the challenge being played
+- `currentStep` - step number (0 means no steps completed yet)
+- `steps` - keyed by step number, stores choice + analysis per completed step
+- `startedAt` - ISO 8601 timestamp of session creation
 
 **Sync behavior:** On sign-up or sign-in, Server Action reads this localStorage data, inserts into `user_sessions` and `user_step_responses`, then clears localStorage.
 
@@ -1094,7 +1094,7 @@ Return JSON: {"score": 0-10, "feedback": "...", "rubric_breakdown": [{"criterion
 
 | Flow | Platform |
 |---|---|
-| POST `/api/sync` | Server Action — reads localStorage data, inserts into Turso, clears localStorage |
+| POST `/api/sync` | Server Action - reads localStorage data, inserts into Turso, clears localStorage |
 
 ---
 
@@ -1227,7 +1227,7 @@ jobs:
 ```
 
 **Why separate from build CI?**
-- Deployment is a manual decision — CI validates, founder deploys
+- Deployment is a manual decision - CI validates, founder deploys
 - `wrangler deploy` needs `CLOUDFLARE_API_TOKEN` which is a secret, not needed in build CI
 - Build and deploy can have different triggers (build on every push, deploy on demand)
 - If build passes but deployment fails, it's a clear infra issue, not a code issue
@@ -1270,11 +1270,11 @@ Mobile-first is a hard requirement. All components use Tailwind's small-screen-f
 ### Q6: Localization (i18n)?
 **Decision: No localization at launch.** English-only for the entire MVP. Three reasons:
 
-1. **Content bottleneck is real** — 22-25h per scenario. Translating multiplies authoring time. Scenarios are language-dependent (wordplay, cultural context, team dynamics, corporate speak). A German or Spanish version is not a copy-paste.
-2. **Solo founder constraint** — 15hrs/week. Every hour spent on i18n infrastructure + translated content is an hour not spent on the core loop (play → evaluate → feedback → buy).
-3. **Market signal not there yet** — If nobody is buying in English, translating will not fix product-market fit. If a language segment needs this, you will get the signal from paying users before investing.
+1. **Content bottleneck is real** - 22-25h per scenario. Translating multiplies authoring time. Scenarios are language-dependent (wordplay, cultural context, team dynamics, corporate speak). A German or Spanish version is not a copy-paste.
+2. **Solo founder constraint** - 15hrs/week. Every hour spent on i18n infrastructure + translated content is an hour not spent on the core loop (play, evaluate, feedback, buy).
+3. **Market signal not there yet** - If nobody is buying in English, translating will not fix product-market fit. If a language segment needs this, you will get the signal from paying users before investing.
 
-**v2+:** Add a `isEnglishOnly` boolean per challenge. Zero upfront cost — no i18n library, no `NEXT_LOCALE` routing, no translation keys in components. When demand arrives, add Next.js i18n routing then.
+**v2+:** Add a `isEnglishOnly` boolean per challenge. Zero upfront cost - no i18n library, no `NEXT_LOCALE` routing, no translation keys in components. When demand arrives, add Next.js i18n routing then.
 
 ---
 
@@ -1299,7 +1299,7 @@ Mobile-first is a hard requirement. All components use Tailwind's small-screen-f
 |---|---|---|---|
 | DeepSeek V4.1 Flash scoring accuracy varies | Medium | High | Temperature 0.3, strict system prompts, rubric-based scoring. Validate with 5-10 test cases. |
 | Stripe Managed Payments product category restrictions | Low | Medium | Paddle as backup (similar MoR, established). |
-| JSON content authoring bottleneck | High | High | Content is the binding constraint (22-30h per scenario). JSON format must be intuitive. |
+| JSON content authoring bottleneck | High | High | Content is the binding constraint (22-25h per scenario). JSON format must be intuitive. |
 | AI evaluation timeout | Low | Medium | 30s Workers paid plan timeout. Fallback scoring. |
 | Turso performance at scale | Low | Medium | Fine for MVP. Migration to PostgreSQL possible later. |
 | Magic link email delivery delays | Low | Low | Resend is reliable. Add "Link expired, request new one" flow. |
@@ -1347,6 +1347,6 @@ Even at 100k DAU, total cost is well under EUR 300/mo.
 8. **Week 12:** Author Scenario #2 JSON. Build second scenario.
 9. **Week 13-14:** Polish. Analytics. Launch.
 
-**Total: ~225 hours (175h dev + 50h content) over 14 weeks at 15hrs/week.**
+**Total: ~216 hours (166h dev + 50h content) over 14.5 weeks at 15hrs/week.**
 
 **Key changes from previous plan:** Auth moves to Week 3-4 (faster with Better Auth). AI evaluation is Week 6 (Workers setup + integration). AI is the bottleneck, not auth. Content authoring happens in parallel with development.

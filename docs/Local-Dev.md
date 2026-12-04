@@ -9,8 +9,8 @@ Set up the local environment from scratch. No Docker, no cloud dependencies requ
 | Frontend | Next.js server | `next dev` |
 | AI Evaluation | Local model on `localhost:8000` | Any OpenAI-compatible server |
 | Database | SQLite file on disk | Drizzle ORM, no server process |
-| Email | Logged to terminal | Mock — no Resend needed |
-| Payments | Stub — all packs accessible | Stub function, no Stripe needed |
+| Email | Logged to terminal | Mock (no Resend needed) |
+| Payments | Stub (all packs accessible) | Stub function (no Stripe needed) |
 
 ## Prerequisites
 
@@ -30,9 +30,9 @@ curl -fsSL https://bun.sh/install | bash
 
 Next.js 16 supports Bun natively. `bun` replaces both `node` and `npm`.
 
-### 3. Turso CLI
+### 2. Turso CLI
 
-Database attachment tool. Creates the local SQLite file.
+Database attachment tool. Creates the local SQLite file on disk.
 
 ```bash
 # Check if installed
@@ -42,13 +42,13 @@ turso --version
 curl -sSfL https://get.tur.so/install.sh | sh
 ```
 
-### 4. Local LLM Server (port 8000)
+### 3. Local LLM Server (port 8000)
 
 A local model server that exposes an OpenAI-compatible `/v1/chat/completions` endpoint. Any of these work:
 
 | Server | Install | Notes |
 |---|---|---|
-| LM Studio | [lmstudio.ai](https://lmstudio.ai) — download and run | GUI, easy to set up, exposes server on port 8000 |
+| LM Studio | [lmstudio.ai](https://lmstudio.ai) | GUI, download and run, exposes server on port 8000 |
 | llama.cpp | `pip install llama-cpp-python` then `server` | Lightweight, CLI |
 | Anything OpenAI-compatible | Your own setup | Must accept `POST /v1/chat/completions` |
 
@@ -78,11 +78,11 @@ DATABASE_URL=file:./turso.db           # local SQLite file
 TURSO_DATABASE_URL=                    # remote URL (leave empty for local)
 TURSO_AUTH_TOKEN=                      # remote token (leave empty for local)
 
-# AI — local model (OpenAI-compatible, port 8000)
+# AI (local model, OpenAI-compatible, port 8000)
 AI_PROVIDER=local
 LOCAL_BASE_URL=http://localhost:8000/v1
 
-# AI — cloud providers (uncomment one for testing)
+# AI (cloud providers, uncomment one for testing/production)
 # AI_PROVIDER=openrouter
 # OPENROUTER_API_KEY=sk-or-v1-...
 # DEEPINFRA_API_KEY=df-...
@@ -95,10 +95,10 @@ BETTER_AUTH_SECRET=change-me-please
 DEV_DISABLE_EMAIL=true
 
 # Payments (dev mode grants all packs)
-# (no env var needed — handled by code check)
+DEV_STUB_PACKS=true
 ```
 
-**Key: `DEV_DISABLE_EMAIL=true`** — magic link emails go to terminal. Check your terminal output for the login link.
+**Key: `DEV_DISABLE_EMAIL=true`** Magic link emails go to terminal. Check your terminal output for the login link.
 
 ### Variable Reference
 
@@ -114,6 +114,7 @@ DEV_DISABLE_EMAIL=true
 | `NEXT_PUBLIC_APP_URL` | Public URL of the frontend. Exposed to the browser. Used by Better Auth for cookie scoping and magic link redirects. |
 | `BETTER_AUTH_SECRET` | Secret key for signing Better Auth session cookies. Cryptographically ensures cookies can't be forged. Generate with `openssl rand -hex 32`. |
 | `DEV_DISABLE_EMAIL` | When `true`, magic links are printed to the terminal instead of sent via email. No Resend account needed for local dev. |
+| `DEV_STUB_PACKS` | When `true`, all packs are accessible without Stripe checkout. No Stripe account needed for local dev. |
 
 ## Starting Development
 
@@ -174,7 +175,7 @@ Switch by changing one line in `.env.local` and restarting.
 
 ## Database Workflow
 
-Local development uses an embedded SQLite file — no server process.
+Local development uses an embedded SQLite file (no server process).
 
 ```bash
 # Apply schema changes to local database
@@ -203,13 +204,13 @@ Copy the link into your browser. No email client needed.
 
 ## Payment Testing
 
-With `DEV_DISABLE_EMAIL=true`, the pack access check always returns true during development. All challenges are accessible without Stripe checkout.
+With `DEV_STUB_PACKS=true`, the pack access check always returns true during development. All challenges are accessible without Stripe checkout.
 
 The stub is in code:
 
 ```typescript
 export async function hasActivePack(userId: string) {
-  if (process.env.NODE_ENV === "development") {
+  if (process.env.DEV_STUB_PACKS === "true") {
     return true;
   }
   // real query in production
@@ -230,10 +231,10 @@ These three files are the entire local dev state. Delete them and re-run `turso 
 
 ## Troubleshooting
 
-**"Connection refused" on AI endpoint** — make sure your local model server is running on port 8000 and accepts `POST /v1/chat/completions` with OpenAI-compatible JSON format.
+**"Connection refused" on AI endpoint** Make sure your local model server is running on port 8000 and accepts `POST /v1/chat/completions` with OpenAI-compatible JSON format.
 
-**"No database" errors** — run `turso db attach beyondlgtm-local` to create the SQLite file. Then `drizzle-kit push` to apply the schema.
+**"No database" errors** Run `turso db attach beyondlgtm-local` to create the SQLite file. Then `drizzle-kit push` to apply the schema.
 
-**Email not working** — set `DEV_DISABLE_EMAIL=true` in `.env.local`. Magic links appear in the terminal.
+**Email not working** Set `DEV_DISABLE_EMAIL=true` in `.env.local`. Magic links appear in the terminal.
 
-**Drizzle push fails** — ensure `DATABASE_URL=file:./turso.db` points to the correct file. The file must exist (created by `turso db attach`).
+**Drizzle push fails** Ensure `DATABASE_URL=file:./turso.db` points to the correct file. The file must exist (created by `turso db attach`).
