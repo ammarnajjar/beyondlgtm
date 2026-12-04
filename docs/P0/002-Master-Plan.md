@@ -418,6 +418,6 @@ From **AGENTS.md**:
 | 14 | Guest session shape | `{ session_id, current_challenge_slug, current_step, answers[], created_at }` | Minimum viable. Expand later with timestamp, score, completed_at. |
 | 15 | Payment auth gate | Login required before checkout | Eliminates lookup-by-email problem. `client_reference_id: user.id` → webhook creates `user_pack`. |
 | 16 | Webhook idempotency | `user_packs` active-check | No `webhook_events` table. Check for existing active pack on duplicate payments. |
-| 17 | Webhook handler path | `/app/api/webhook/route.ts` | One payment provider. Simple standard path. No `/stripe-mp` suffix. |
+| 17 | Webhook handler path | `app/api/webhook/route.ts` | One payment provider. Simple standard path. No `/stripe-mp` suffix. |
 | 18 | Seed script | Separate file + build chain | `package.json` `"build": "next build && bun scripts/seed.ts"`. Flexible, runs on CI and local. |
 | 19 | Local database | `libsql://file:./dev.db` | SQLite-compatible, no external server needed. Drizzle `push` works with file:// |

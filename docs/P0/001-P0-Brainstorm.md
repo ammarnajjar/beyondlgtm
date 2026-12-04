@@ -431,7 +431,7 @@ Based on the answers to the above, here's my proposed P0 scope:
 2. Create Stripe Managed Payments products in Stripe dashboard
 3. Build `/pricing` page with pack cards and buy buttons
 4. Generate Stripe hosted checkout URL (Server Action, require auth before checkout)
-5. Implement webhook handler at `/app/api/webhook/route.ts`
+5. Implement webhook handler at `app/api/webhook/route.ts`
 6. Add HMAC-SHA256 signature verification
 7. On `payment.succeeded`: create user_pack, set expires_at
 8. Handle edge cases: duplicate payments (check user_packs for active pack), expired links, user not found
