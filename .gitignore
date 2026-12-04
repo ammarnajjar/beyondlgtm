@@ -27,9 +27,6 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# bun
-bun.lock
-
 # serena
 .serena/
 .agents/
