@@ -1,5 +1,7 @@
 .serena/
+.agents/
 *.db
 *.db-journal
 .env.local
 .env*.local
+skills-lock.json
