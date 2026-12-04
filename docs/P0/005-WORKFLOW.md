@@ -140,8 +140,17 @@ After implementation, verify every spec checkbox against the actual codebase. Ap
 - Verification report is committed with the task
 
 **CRITICAL PLAN-DRIFT GUARDRAIL:**
-- The linting tool in the spec MUST match the Tech Stack doc. If Tech Stack says Biome, verify `biome.json` exists and ESLint files do not. If Tech Stack says ESLint, verify `eslint.config.mjs` exists and `biome.json` does not.
-- This was a failure: ESLint was scaffolded instead of Biome, all verification gates missed it. Never repeat.
+After every task, verify the implementation matches the plan across ALL dimensions — not just "does it work" but "does it match what the plan specified." Check:
+
+1. **Tech Stack alignment** — Every dependency, tool, or framework must match the Tech Stack doc. If Tech Stack says Biome, `biome.json` exists and ESLint files are absent. If Tech Stack says Turso, `turso` CLI appears in dependencies. No silent swaps.
+2. **File structure alignment** — Every file exists at the path specified in Master Plan Sec 6. No files created outside the planned structure. No files in unexpected locations.
+3. **Configuration alignment** — Build configs, tsconfig, tailwind config, and tool configs match the values specified in the plan. Verify actual values, not just file existence.
+4. **Version alignment** — Dependency versions match plan or the latest compatible. No accidentally pinned old versions.
+5. **Script alignment** — package.json scripts match planned commands. No leftover scaffold defaults (e.g., `eslint` in lint script when plan says `biome`).
+6. **Pattern alignment** — Code follows patterns established in prior tasks. No style drift, no new conventions without updating the plan.
+7. **Exclusion alignment** — `.gitignore` ignores exactly what the plan specifies. Nothing extra that hides real files, nothing missing that lets junk through.
+
+**Why this failed before:** Gates checked "lint passes" (functional) instead of "lint is Biome" (plan-compliant). Functional checks are necessary but not sufficient. Plan compliance is a separate check.
 
 ---
 
