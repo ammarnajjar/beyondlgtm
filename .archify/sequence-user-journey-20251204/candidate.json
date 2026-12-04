@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "BeyondLGTM — Free-to-Paid User Journey",
+    "output": "user-journey.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "user", "label": "Engineer", "type": "frontend", "change": "added" },
+    { "id": "pages", "label": "Cloudflare Pages", "type": "backend", "change": "modified" },
+    { "id": "auth", "label": "Better Auth", "type": "backend", "change": "added" },
+    { "id": "ai", "label": "AI Workers", "type": "backend", "change": "modified" },
+    { "id": "stripe", "label": "Stripe", "type": "external" },
+    { "id": "turso", "label": "Turso", "type": "database" },
+    { "id": "sentry", "label": "Sentry", "type": "external" }
+  ],
+  "messages": [
+    {
+      "id": "visit",
+      "from": "user",
+      "to": "pages",
+      "y": 160,
+      "label": "GET challenge",
+      "variant": "emphasis"
+    },
+    {
+      "id": "load-scenario",
+      "from": "pages",
+      "to": "turso",
+      "y": 240,
+      "label": "SELECT challenges"
+    },
+    {
+      "id": "turso-respond",
+      "from": "turso",
+      "to": "pages",
+      "y": 320,
+      "label": "challenge JSON",
+      "variant": "return"
+    },
+    {
+      "id": "render-challenge",
+      "from": "pages",
+      "to": "user",
+      "y": 380,
+      "label": "evidence + choices",
+      "variant": "emphasis"
+    },
+    {
+      "id": "choose-action",
+      "from": "user",
+      "to": "pages",
+      "y": 460,
+      "label": "select choice + write analysis"
+    },
+    {
+      "id": "eval-request",
+      "from": "pages",
+      "to": "ai",
+      "y": 540,
+      "label": "POST /eval { text, rubric }",
+      "payload": {
+        "summary": "Adapter: local → openrouter:free → deepinfra, temp 0.3",
+        "contentType": "application/json"
+      }
+    },
+    {
+      "id": "eval-response",
+      "from": "ai",
+      "to": "pages",
+      "y": 620,
+      "label": "score + feedback JSON",
+      "variant": "return"
+    },
+    {
+      "id": "show-feedback",
+      "from": "pages",
+      "to": "user",
+      "y": 680,
+      "label": "AI score + explanation",
+      "variant": "return"
+    },
+    {
+      "id": "signup-req",
+      "from": "user",
+      "to": "auth",
+      "y": 760,
+      "label": "enter email",
+      "change": "added",
+      "variant": "emphasis"
+    },
+    {
+      "id": "magic-link",
+      "from": "auth",
+      "to": "user",
+      "y": 820,
+      "label": "magic link (15min TTL)",
+      "variant": "return"
+    },
+    {
+      "id": "click-link",
+      "from": "user",
+      "to": "pages",
+      "y": 900,
+      "label": "POST /auth/magic-link { token }",
+      "variant": "emphasis"
+    },
+    {
+      "id": "create-user",
+      "from": "pages",
+      "to": "turso",
+      "y": 980,
+      "label": "INSERT users + sync guest session",
+      "change": "modified"
+    },
+    {
+      "id": "persist-progress",
+      "from": "pages",
+      "to": "turso",
+      "y": 1060,
+      "label": "INSERT user_step_responses",
+      "change": "modified"
+    },
+    {
+      "id": "user-created",
+      "from": "turso",
+      "to": "pages",
+      "y": 1140,
+      "label": "200 OK",
+      "variant": "return"
+    },
+    {
+      "id": "checkout-redirect",
+      "from": "user",
+      "to": "stripe",
+      "y": 1220,
+      "label": "GET /checkout?pack=full",
+      "variant": "emphasis",
+      "change": "added"
+    },
+    {
+      "id": "stripe-checkout",
+      "from": "stripe",
+      "to": "user",
+      "y": 1280,
+      "label": "hosted checkout page",
+      "variant": "return"
+    },
+    {
+      "id": "payment-success",
+      "from": "stripe",
+      "to": "pages",
+      "y": 1360,
+      "label": "POST /webhook/stripe (HMAC-SHA256)",
+      "variant": "dashed"
+    },
+    {
+      "id": "unlock-pack",
+      "from": "pages",
+      "to": "turso",
+      "y": 1440,
+      "label": "INSERT user_packs (90 days)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "pack-unlocked",
+      "from": "turso",
+      "to": "pages",
+      "y": 1520,
+      "label": "200 OK",
+      "variant": "return"
+    },
+    {
+      "id": "redirect-dashboard",
+      "from": "pages",
+      "to": "user",
+      "y": 1580,
+      "label": "GET /dashboard — all unlocked",
+      "variant": "return"
+    },
+    {
+      "id": "track-errors",
+      "from": "pages",
+      "to": "sentry",
+      "y": 1660,
+      "label": "500s + JS crashes + p95 latency",
+      "variant": "dashed"
+    },
+    {
+      "id": "track-eval-failures",
+      "from": "ai",
+      "to": "sentry",
+      "y": 1720,
+      "label": "eval timeout / rate limit",
+      "variant": "dashed"
+    }
+  ]
+}
