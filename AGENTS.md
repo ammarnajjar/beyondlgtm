@@ -236,7 +236,7 @@ If AI evaluation fails (timeout, rate limit, malformed JSON):
 
 ## Agent Guidelines
 
-1. **Reference docs/ first** - Architecture-20261203.md, Evaluation-20261201.md contain all decisions
+1. **Reference docs/ first** - P0 workflow (docs/P0/005-WORKFLOW.md), Master Plan (docs/P0/002-Master-Plan.md), Architecture (docs/Architecture-20261203.md), Tech Stack (docs/Tech-Stack-20261204.md)
 2. **Mobile-first in all UI changes** - this is non-negotiable
 3. **One-time passes, not subscriptions** - pricing model is locked for v1
 4. **JSON content is the admin system** - edit scenarios/ files directly

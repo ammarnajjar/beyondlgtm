@@ -8,9 +8,13 @@ const eslintConfig = defineConfig([
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
+    ".agents/**",
     ".next/**",
+    ".serena/**",
+    "node_modules/**",
     "out/**",
     "build/**",
+    "public/**",
     "next-env.d.ts",
   ]),
 ]);
