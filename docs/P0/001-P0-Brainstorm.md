@@ -245,6 +245,18 @@ This lets the founder iterate on JSON content and see rendered UI immediately, m
 
 ---
 
+### Q14: Localization (i18n)?
+
+**Decision: No localization at launch.** English-only for the entire MVP. Three reasons:
+
+1. **Content bottleneck is real** — 22-25h per scenario. Translating multiplies authoring time. Scenarios are language-dependent (wordplay, cultural context, team dynamics, corporate speak).
+2. **Solo founder constraint** — 15hrs/week. Every hour spent on i18n infrastructure + translated content is an hour not spent on the core loop.
+3. **Market signal not there yet** — If nobody is buying in English, translating will not fix product-market fit. If a language segment needs this, you will get the signal from paying users before investing.
+
+**v2+:** Add a `isEnglishOnly` boolean per challenge. Zero upfront cost — no i18n library, no `NEXT_LOCALE` routing, no translation keys. When demand arrives, add Next.js i18n routing then.
+
+---
+
 ## 4. P0 Scope Proposal
 
 Based on the answers to the above, here's my proposed P0 scope:
@@ -287,7 +299,7 @@ Based on the answers to the above, here's my proposed P0 scope:
 | Social sharing                | Distribution comes from content posts, not in-app sharing |
 | Subscription billing          | Locked to one-time passes for v1                          |
 | Mobile native app             | Platform friction, not needed                             |
-| Multi-language                | English-first                                             |
+| Multi-language                | English-first, i18n in v2 only                                      |
 | B2B features                  | B2C validation first                                      |
 | Advanced analytics dashboard  | Cloudflare Analytics suffices for P0                      |
 | Password auth / 2FA           | Magic links meet the requirement                          |

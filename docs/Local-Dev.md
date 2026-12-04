@@ -127,6 +127,39 @@ next dev
 
 That's it. Two processes. The database is a file on disk. No other services needed.
 
+## Package Scripts
+
+| Script | Command | Purpose |
+|---|---|---|
+| `dev` | `next dev` | Start dev server |
+| `build` | `bun scripts/validate-scenarios.ts && next build` | Validate scenarios + build |
+| `start` | `next start` | Start production server |
+| `lint` | `biome check .` | Run Biome linting |
+| `lint:fix` | `biome check --write .` | Auto-fix lint issues |
+| `test` | `vitest run` | Run Vitest unit/integration tests |
+| `test:watch` | `vitest` | Run Vitest in watch mode |
+| `test:e2e` | `playwright test` | Run Playwright E2E tests |
+| `db:push` | `drizzle-kit push` | Apply schema to local database |
+| `db:generate` | `drizzle-kit generate` | Generate migration files |
+| `db:seed` | `bun scripts/seed.ts` | Insert initial data (course, challenges, packs) |
+| `preview` | `open preview-scenario.html` | Open scenario preview in browser |
+
+## Seed Data
+
+Run `bun db:seed` to insert initial course, challenge, and pack data into the local database.
+
+```bash
+bun db:seed
+# → Seeded initial data.
+```
+
+This creates:
+- **1 course**: "Fundamentals"
+- **2 challenges**: "The Production Regression" (level 1), "The Flawed PR" (level 2)
+- **2 packs**: "Incident Response Pack" (€29), "Full Access Pack" (€49)
+
+The seed script uses Drizzle ORM with the same `drizzle/schema.ts` definitions as the rest of the codebase. If the schema changes, the seed script updates automatically (same type definitions).
+
 ## AI Provider Switching
 
 The codebase supports three providers via one env var:
