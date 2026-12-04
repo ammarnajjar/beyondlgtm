@@ -47,9 +47,11 @@ P0 = the minimal working product that validates demand.
 12. Create `preview-scenario.html` - static preview, reads JSON, renders UI
 13. Author Scenario #1 JSON (iterate in preview HTML as you go)
 14. Set up Zod validation for challenge JSON (build-time)
+15. Install `@sentry/nextjs`, configure DSN, verify test error appears in dashboard
 
 **Deliverable:** App runs locally, auth works, CI validates scenarios on push,
-scenario #1 authoring in progress with visual feedback via preview HTML.
+scenario #1 authoring in progress with visual feedback via preview HTML,
+Sentry capturing errors from day one.
 
 **Phase gate:** `bunx next build` succeeds. Better Auth login flow works end-to-end.
 CI passes on a broken scenario JSON.
@@ -228,6 +230,7 @@ Stripe webhook fires in production, emails send via Resend.
 | `DEV_DISABLE_EMAIL` | `true` | - | - |
 | `STRIPE_SECRET_KEY` | test key | test key | production key |
 | `STRIPE_WEBHOOK_SECRET` | local test | local test | production |
+| `SENTRY_DSN` | - | - | real DSN |
 
 **Key decisions:**
 - `DEV_STUB_PACKS=true` disables pack access checks locally. All challenges playable.

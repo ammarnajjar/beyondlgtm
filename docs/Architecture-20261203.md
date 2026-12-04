@@ -1028,6 +1028,43 @@ console.log("Seeded initial data.");
 
 ---
 
+## 14d. Monitoring & Observability
+
+### Tool: Sentry (`@sentry/nextjs`)
+
+Error tracking and performance monitoring. Catches 500 errors, frontend JS crashes, slow routes, and AI evaluation failures. Free tier: 5k errors/month — more than enough for the first 10k+ users.
+
+**Setup:**
+```bash
+bun add @sentry/nextjs
+npx @sentry/wizard@latest -i nextjs
+```
+The wizard configures the DSN, creates `sentry.client.config.ts`, `sentry.server.config.ts`, and `sentry.edge-config.ts`.
+
+**What Sentry captures:**
+- Unhandled 500 errors in Server Actions and API routes (with full stack trace)
+- Frontend JS errors, rejected fetch promises, component crashes
+- Slowest routes (p95 latency per endpoint)
+- Cloudflare Worker evaluation failures (when the Worker is called from Next.js)
+
+**What Sentry does not capture:**
+- Turso query performance (Sentry won't see slow DB queries). Use Turso's built-in dashboard for that.
+- Cloudflare Analytics metrics (pageviews, geos, referrers). Keep both: Sentry for errors/latency, Cloudflare for traffic patterns.
+
+**Cost:** $0 up to 5k errors/month. After that, Team plan is $25/mo. At 10k DAU you'll likely still be under the free tier unless something is actively breaking.
+
+**Config:** One env var needed: `SENTRY_DSN`. Add to `.env.local` and `.env.production`.
+
+### Monitoring Decision
+
+**Why not just Cloudflare Analytics?** Cloudflare Analytics is excellent for visitor-level data (pageviews, geos, referrers, basic error rates). But it doesn't show you which route is slow, what the 500 error body was, or where the frontend JS crashed. Sentry fills that gap.
+
+**Why not OpenTelemetry?** Overkill for a solo founder MVP. Sentry gives you 80% of what you need with 20% of the effort. Add OpenTelemetry later if you need custom traces across Cloudflare Pages + Workers + Turso.
+
+**When to add:** Week 1-2, alongside CI and auth setup. It is a one-time configuration — `bun add`, paste DSN, deploy. Zero ongoing maintenance. If you don't add it in foundation, you'll be debugging 500 errors blind until you remember to add it later.
+
+---
+
 ## 15. AI Evaluation Architecture
 
 ### Prompt construction
