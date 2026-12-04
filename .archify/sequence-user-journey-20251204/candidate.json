@@ -3,7 +3,7 @@
   "diagram_type": "sequence",
   "meta": {
     "title": "BeyondLGTM — Free-to-Paid User Journey",
-    "output": "user-journey.html",
+    "output": "docs/diagrams/user-journey.html",
     "quality_profile": "showcase"
   },
   "participants": [
@@ -12,6 +12,7 @@
     { "id": "auth", "label": "Better Auth", "type": "backend", "change": "added" },
     { "id": "ai", "label": "AI Workers", "type": "backend", "change": "modified" },
     { "id": "stripe", "label": "Stripe", "type": "external" },
+    { "id": "fs", "label": "File System", "type": "backend", "change": "added" },
     { "id": "turso", "label": "Turso", "type": "database" },
     { "id": "sentry", "label": "Sentry", "type": "external" }
   ],
@@ -27,13 +28,13 @@
     {
       "id": "load-scenario",
       "from": "pages",
-      "to": "turso",
+      "to": "fs",
       "y": 240,
-      "label": "SELECT challenges"
+      "label": "fs.readFile → JSON parse"
     },
     {
-      "id": "turso-respond",
-      "from": "turso",
+      "id": "fs-respond",
+      "from": "fs",
       "to": "pages",
       "y": 320,
       "label": "challenge JSON",
@@ -152,7 +153,7 @@
       "from": "stripe",
       "to": "pages",
       "y": 1360,
-      "label": "POST /webhook/stripe (HMAC-SHA256)",
+      "label": "POST /api/webhook (HMAC-SHA256)",
       "variant": "dashed"
     },
     {

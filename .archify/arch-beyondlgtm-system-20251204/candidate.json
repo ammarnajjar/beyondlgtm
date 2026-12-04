@@ -3,7 +3,7 @@
   "diagram_type": "architecture",
   "meta": {
     "title": "BeyondLGTM System Architecture",
-    "output": "beyondlgtm-system.html",
+    "output": "docs/diagrams/beyondlgtm-system.html",
     "quality_profile": "showcase",
     "legend": {
       "mode": "hidden"

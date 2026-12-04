@@ -3,7 +3,7 @@
   "diagram_type": "workflow",
   "meta": {
     "title": "BeyondLGTM Deployment Pipeline",
-    "output": "deploy-pipeline.html",
+    "output": "docs/diagrams/deploy-pipeline.html",
     "quality_profile": "showcase",
     "animation": "trace"
   },
