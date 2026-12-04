@@ -43,7 +43,7 @@ P0 = the minimal working product that validates demand.
 8. Create `/courses` page (static, no progress yet)
 9. Create `/` landing page (hero, CTA, pricing preview)
 10. Create `/pricing` page (pack cards, buy buttons)
-11. Set up CI pipeline (`.github/workflows/ci.yml`) - validate-scenarios, lint
+11. Set up CI pipeline (`.github/workflows/ci.yml`) - validate-scenarios, lint, test, build; `drizzle-kit push` on main push only
 12. Create `preview-scenario.html` - static preview, reads JSON, renders UI
 13. Author Scenario #1 JSON (iterate in preview HTML as you go)
 14. Set up Zod validation for challenge JSON (build-time)
@@ -201,7 +201,7 @@ end-to-end. No console errors in production build.
 1. Set up production environment variables (Pages + Workers)
 2. Connect custom domain (beyondlgtm.com) via Cloudflare Registrar
 3. Enable Cloudflare Analytics
-4. Configure Workers auto-deploy in Pages build step
+4. Verify Workers auto-deploy via Pages on main push
 5. Run full end-to-end test on production staging
 6. Write launch checklist (domain, env vars, webhook, email delivery)
 7. Prepare launch content (HN post, Reddit post, Dev.to post)
@@ -231,6 +231,17 @@ Stripe webhook fires in production, emails send via Resend.
 | `STRIPE_SECRET_KEY` | test key | test key | production key |
 | `STRIPE_WEBHOOK_SECRET` | local test | local test | production |
 | `SENTRY_DSN` | - | - | real DSN |
+
+### CI Environment Variables
+
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | Turso connection string for `drizzle-kit push` |
+| `CLOUDFLARE_API_TOKEN` | Auth for `wrangler deploy` |
+
+### Schema Change Policy
+
+All database changes are **additive-only**: add table, add nullable column, add index. Never drop, never change types, never rename columns. Old code versions always work with new schema. No migration files, no rollback risk at launch. See Architecture-20261203.md Section 2 for full policy.
 
 **Key decisions:**
 - `DEV_STUB_PACKS=true` disables pack access checks locally. All challenges playable.
@@ -377,3 +388,5 @@ From **AGENTS.md**:
 | 8 | Phase gates per week | Required before next phase | Solo founder. Debugging two broken phases simultaneously wastes 2x the time. |
 | 9 | One-time passes only | EUR 29 / EUR 49 | Engineers resist recurring commitments. Simpler to price, explain, and operate. |
 | 10 | No i18n at launch | English only | Solo founder. Focus on one language, one market, validate demand first. |
+| 11 | Cloudflare auto-deploy | Push to main triggers auto-deploy | Pages + Workers bundled. CI does validation + `drizzle-kit push` on main only. One-click rollback in Cloudflare dashboard. |
+| 12 | Schema change policy | Additive-only | Never drop, never change types. Old code always works with new schema. No migration files, no rollback risk at launch. |

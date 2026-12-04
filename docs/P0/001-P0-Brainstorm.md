@@ -199,14 +199,16 @@ These need answers before implementation starts. I'm listing my best guess assum
 
 **Assumption:**
 
-- Cloudflare Pages auto-deploys on push to main
-- Cloudflare Workers auto-deploys via `wrangler deploy` in Pages' build step
-- Turso migrations run via `drizzle-kit push` (no migration files needed)
-- Manual: `git push main` triggers everything
+- Cloudflare Pages auto-deploys on push to main (Pages + Workers bundled)
+- CI runs validate + lint + test, then `drizzle-kit push` on main push only
+- Turso migrations via `drizzle-kit push` (no migration files, additive-only changes)
+- Cloudflare dashboard has one-click rollback button (reverts to previous deploy)
 
 **Decision needed:** Should Workers deployment be automated in Pages build step, or separate `wrangler deploy` in CI? The Architecture doc mentions both options.
 
-**Answer:** Pushing to main should be enough. Cloudflare Pages can be configured to deploy on push to main or to a feature branch.
+**Answer:** Pushing to main triggers Cloudflare auto-deploy. CI does validation + `drizzle-kit push` on main. No separate deployment command needed. CI env vars: `DATABASE_URL`, `CLOUDFLARE_API_TOKEN`. Pages/Workers env vars: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `AI_PROVIDER`, `DEEPINFRA_API_TOKEN`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SENTRY_DSN`.
+
+**Schema change policy:** All database changes are additive (add table, add nullable column, add index). Never drop, never change types. This means old code versions always work with new schema — no migration files, no rollback risk at launch. See Architecture-20261203.md Section 2 for full policy.
 
 ---
 
@@ -545,6 +547,9 @@ src/
 │       └── parse.ts
 ├── drizzle/
 │   └── schema.ts                     # Drizzle table definitions
+├── tests/
+│   ├── scenario-validation.test.ts   # Vitest: schema checks
+│   └── e2e/                          # Playwright: user flows
 └── public/
     └── og-image.png                  # Open Graph image for social sharing
 ```
@@ -595,10 +600,11 @@ Full schema matches Architecture-20261203.md Section 11.
 | Email capture    | Opt-in                            | 2026-12-03 | P0 Q7                    |
 | Dashboard scope  | Progress + challenge states        | 2026-12-03 | P0 Q8                    |
 | Scenario titles  | Production Regression + Flawed PR | 2026-12-03 | P0 Q9                    |
-| Deployment       | Push to main triggers deploy       | 2026-12-03 | P0 Q10                   |
+| Deployment       | Push to main triggers Cloudflare auto-deploy; CI validates + runs `drizzle-kit push` on main | 2026-12-04 | P0 Q10 |
 | Checkout         | Hosted redirect (Stripe)          | 2026-12-03 | P0 Q12                   |
 | Scenario authoring | Local HTML preview for feedback loop | 2026-12-03 | P0 Q13                   |
 | Localization     | English-only at launch            | 2026-12-04 | P0 Q14                   |
+| Schema changes   | Additive-only: add table, add nullable column, add index. Never drop or change types. | 2026-12-04 | Architecture Sec 2 |
 
 
 ---
