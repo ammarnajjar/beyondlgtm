@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/anajjar/code/beyondlgtm/.archify/arch-beyondlgtm-system-20251204/candidate.json",
+    "sha256": "94bc91da2823ed1e0d8f0b01cefa8ec4324da5b311e20a1231e7bb227e112970",
+    "bytes": 6143
+  },
+  "artifact": {
+    "path": "/Users/anajjar/code/beyondlgtm/.archify/arch-beyondlgtm-system-20251204/beyondlgtm-system.html",
+    "sha256": "ec26257fa8823f218df533b49aa782decd0883de2d46391f198baeac24f01527",
+    "bytes": 950584
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/anajjar/code/beyondlgtm/.archify/arch-beyondlgtm-system-20251204/beyondlgtm-system.finalize.json",
+    "summaryReceipt": "/Users/anajjar/code/beyondlgtm/.archify/arch-beyondlgtm-system-20251204/beyondlgtm-system.finalize-summary.json",
+    "browserCheckReceipt": "/Users/anajjar/code/beyondlgtm/.archify/arch-beyondlgtm-system-20251204/beyondlgtm-system.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.4",
+    "availableVersion": "3.3.4",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-03T11:37:21.244Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 14596,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 1
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "workers-to-turso",
+            "from": "cloudflare-workers",
+            "to": "turso",
+            "label": "Drizzle · SQL",
+            "collectionIndex": 5,
+            "artifactIndex": 6
+          },
+          "right": {
+            "id": "pages-to-sentry",
+            "from": "cloudflare-pages",
+            "to": "sentry",
+            "label": "error + perf events",
+            "collectionIndex": 8,
+            "artifactIndex": 9
+          },
+          "point": [
+            694,
+            442
+          ]
+        }
+      ],
+      "detours": [],
+      "truncated": false
+    },
+    "hints": [
+      "cloudflare-workers → turso crosses cloudflare-pages → sentry: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor."
+    ],
+    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
+  }
+}

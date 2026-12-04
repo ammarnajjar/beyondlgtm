@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/anajjar/code/beyondlgtm/.archify/workflow-deploy-pipeline-20251204/candidate.json",
+    "sha256": "60c90071761454065e74b03ce8c62a492916e9f154089a27fee29b3752469146",
+    "bytes": 3272
+  },
+  "artifact": {
+    "path": "/Users/anajjar/code/beyondlgtm/.archify/workflow-deploy-pipeline-20251204/deploy-pipeline.html",
+    "sha256": "4e143dd65d61fba75966fbf29f732f7ad6daf2972d5a3902eb8134a8a0138600",
+    "bytes": 945568
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/anajjar/code/beyondlgtm/.archify/workflow-deploy-pipeline-20251204/deploy-pipeline.finalize.json",
+    "summaryReceipt": "/Users/anajjar/code/beyondlgtm/.archify/workflow-deploy-pipeline-20251204/deploy-pipeline.finalize-summary.json",
+    "browserCheckReceipt": "/Users/anajjar/code/beyondlgtm/.archify/workflow-deploy-pipeline-20251204/deploy-pipeline.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.4",
+    "availableVersion": "3.3.4",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-03T11:37:21.244Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2756,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}
