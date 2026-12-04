@@ -223,6 +223,87 @@ Guest sessions don't need a server library. Store progress in localStorage on th
 
 **Verdict: Drizzle is the right choice.** `drizzle-kit` for zero-SQL migrations, native Better Auth adapter, 7KB bundle for edge, and a query API that reads like SQL with TypeScript safety. For a solo founder with 15hrs/week, the migration tooling saves 2-3h compared to wiring it manually.
 
+### Schema Change Policy
+
+`drizzle-kit push` applies schema changes directly to Turso. There are no migration files, no rollback SQL, and no versioned migrations. This means a schema change is **irreversible** in the database layer — there is no "undo."
+
+For BeyondLGTM, rollback is not needed if schema changes follow one rule: **be backwards-compatible.**
+
+**The failure scenario:**
+
+```
+Step 1:  git push → CI → `drizzle-kit push` → adds column `user_id` on Turso
+Step 2:  bug in code, revert to previous commit on Cloudflare dashboard
+Step 3:  old code reads from Turso, but Turso has the new column
+```
+
+Two failure modes:
+
+1. **Writing:** old code inserts without the new column. Fails if the column is `NOT NULL`.
+2. **Reading:** old code does `SELECT *` and accesses columns by position. New column shifts everything. Possible with raw SQL or if you're not careful.
+
+**The guarantee: all schema changes must be backwards-compatible.**
+
+| Change | Compatible? | Reason |
+|---|---|---|
+| Add column, nullable | **Yes** | Old code ignores it, inserts work |
+| Add table | **Yes** | Old code never queries it |
+| Add index | **Yes** | No schema change visible to queries |
+| Add column, NOT NULL | No | Old code inserts fail |
+| Change column type | No | Old code expects old type |
+| Drop column | No | Old code inserts/selects fail |
+| Rename column | No | Treated as drop+add by Drizzle |
+
+**Implementation rules:**
+
+1. **Add columns nullable.** Enforce `NOT NULL` only after you are confident the old code version will not run.
+
+```typescript
+// Good: old code never breaks
+schema.users = pgTable('users', {
+  id: serial('id').primaryKey(),
+  email: text('email').notNull(),
+  created_at: timestamp('created_at').defaultNow(),
+  last_score: integer('last_score'),          // nullable
+  display_name: text('display_name'),         // nullable
+})
+```
+
+2. **Never drop columns.** Mark as unused in code (rename variable in TypeScript). Clean up after at least one full cycle.
+
+3. **Never change column types.** If you need a different type, add a new column, migrate data, deprecate the old one, then drop.
+
+4. **Use named columns in queries.** Avoid `SELECT *` to prevent position-based column access.
+
+```typescript
+// Safe: explicit column names
+db.select({ id: users.id, email: users.email }).from(users)
+
+// Risky: new columns in result set
+db.select().from(users)
+```
+
+5. **One schema change per commit.** Each change should be independently rollbackable. If a migration file exists, rollback becomes a `git revert` + `drizzle-kit push` rollback.
+
+**Gradual rollout for changes that need data transformation:**
+
+```
+Commit N:   ADD new_column (nullable)
+Commit N+1: ADD new_column (NOT NULL) + backfill default values
+Commit N+2: Update code to use new_column, remove old_column references
+Commit N+3: DROP old_column (after verifying old code is gone)
+```
+
+Three commits, each independently rollbackable. Old column stays around during the transition.
+
+**Why this works for BeyondLGTM:**
+- 8 flat tables, mostly inserts and selects
+- No batch jobs that transform existing data
+- No compliance requirements mandating point-in-time recovery
+- Customers at this stage are testing free challenges — if something goes wrong for a few hours, it affects a handful of users
+- `SENTRY_DSN` catches 500 errors immediately
+- Cloudflare Pages rollback button (one click) reverts code to the previous deploy
+
 ---
 
 ## 6. Payment Processor
@@ -1238,26 +1319,24 @@ workers/                          # Cloudflare Worker (AI only)
 
 ## 19. Deployment Pipeline
 
-### Push to Main
+### Push to Main (Cloudflare Auto-Deploy)
 
 ```
 git push main
   ↓
-Cloudflare Pages ─── Next.js build + deploy
-  → Auto-deploy on push to main
+Cloudflare Pages auto-deploys
   → Server Components rendered on Cloudflare edge
-  ↓
-Cloudflare Workers ─── AI evaluation endpoint
-  → Deployed via Pages build step (single workflow)
   → Workers bundled and deployed alongside Pages site
   ↓
 Turso ─── Database migrations
-  → Schema migrations via drizzle-kit push (run on first request or manually)
+  → drizzle-kit push runs in CI after validate + lint + test pass, only on main
 ```
 
 **Decision: Single CI workflow deploys both Pages and Workers.** The build CI validates scenarios, lints, tests, and builds. After a successful build, `wrangler deploy` runs as part of the same pipeline. This simplifies the developer workflow: one push triggers everything. The solo founder can also deploy manually with one command (`wrangler deploy`) at any time.
 
-**Key env vars in Pages/Workers settings:** `DATABASE_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `AI_PROVIDER`, `DEEPINFRA_API_TOKEN`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`.
+**Key env vars in Pages/Workers settings:** `DATABASE_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `AI_PROVIDER`, `DEEPINFRA_API_TOKEN`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SENTRY_DSN`.
+
+**Key env vars in CI settings:** `DATABASE_URL` (for `drizzle-kit push`), `CLOUDFLARE_API_TOKEN` (for `wrangler deploy`).
 
 ### Development Workflow
 
