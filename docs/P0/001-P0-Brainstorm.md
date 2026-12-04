@@ -116,7 +116,7 @@ These need answers before implementation starts. I'm listing my best guess assum
 
 **Decision needed:** What exact content goes in each pack?
 
-**Answer:**€29 = 1 scenario. €49 = both scenarios (1 course with 2 levels).
+**Answer:** €29 = 1 scenario. €49 = both scenarios (1 course with 2 levels).
 
 ---
 
@@ -488,7 +488,7 @@ Based on the answers to the above, here's my proposed P0 scope:
 | Guest session data loss              | User plays, clears browser, loses progress      | localStorage is fragile. On sign-up, prompt to save. Offer email-based session restore if needed.       |
 | Mobile UX is bad                     | Users can't play comfortably                    | Design everything on mobile frames first. Test on real phones, not just browser DevTools.               |
 | Content authoring bottleneck         | Can't ship 2 scenarios in time                  | Scenario #1 is the bottleneck. Get it right. Scenario #2 can be added post-launch if needed.            |
-| Free-to-paid conversion is low       | Users play free, never buy                      | This is a product-market fit signal. If &lt;1%, the problem may be scenario quality or pricing, not UX. |
+| Free-to-paid conversion is low       | Users play free, never buy                      | This is a product-market fit signal. If <1%, the problem may be scenario quality or pricing, not UX. |
 
 
 ---

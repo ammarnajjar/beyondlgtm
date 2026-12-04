@@ -31,7 +31,7 @@ Visitor plays free challenge → AI evaluates free-text answer → signs up → 
   3. **Human** - leadership, stakeholder communication, team dynamics
 - Content is authored by the founder, committed to git as JSON files, deployed as-is
 - No admin UI. No visual editor. JSON on disk = admin system.
-- ~22-30 hours to author one scenario
+- ~22-25 hours to author one scenario
 
 ### Challenge JSON Structure
 
@@ -173,7 +173,7 @@ Break-even: 13 pack sales/month (at ~€265 fixed costs).
 
 | Constraint | Value |
 |---|---|
-| Capacity | 15 hrs/week (~175h dev budget for MVP) |
+| Capacity | 15 hrs/week (~166h dev budget for MVP) |
 | Budget | Max €300/mo run rate (target: under €10/mo) |
 | Team | Solo founder. No ops experience. |
 | Mobile | **Mobile-first. Hard requirement.** |
