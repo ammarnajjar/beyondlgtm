@@ -35,7 +35,7 @@ sources: [Architecture-20261203.md, P0/001-P0-Brainstorm.md, P0/002-Master-Plan.
 | CI/CD | GitHub Actions | github.com | $0 |
 | Package Manager | Bun | bun.sh | $0 |
 | Git Hosting | GitHub | github.com | $0 |
-| Domain | Cloudflare Registrar | cloudflare.com | ~$9/yr |
+| Domain | Cloudflare Registrar | cloudflare.com | ~€11/yr |
 
 **Total at launch:** ~$5/mo (Workers only; Stripe fees apply per transaction)
 **Total at 10k DAU:** ~$234/mo (see Section 17 for full breakdown with Stripe fees)
@@ -585,7 +585,7 @@ Single file, zero dependencies. Reads JSON from `scenarios/` via `fetch`. Render
 |---|---|
 | Domain | beyondlgtm.com |
 | Registrar | Cloudflare Registrar |
-| Estimated cost | ~$9/year |
+| Estimated cost | ~€11/year |
 | SSL | Automatic via Cloudflare (free) |
 | DNS | Cloudflare nameservers |
 | CDN | Cloudflare (automatic with Pages) |
@@ -605,7 +605,7 @@ Single file, zero dependencies. Reads JSON from `scenarios/` via `fetch`. Render
 | DeepInfra | Free tier | Production AI model | ~$0.00028/eval |
 | OpenRouter | Free tier | Testing AI provider | $0 (50 req/day free) |
 | Sentry | Free | Error tracking | $0 (5k errors/mo) |
-| Cloudflare Registrar | Pay-as-you-go | Domain registration | ~$9/year |
+| Cloudflare Registrar | Pay-as-you-go | Domain registration | ~€11/year |
 
 ---
 
