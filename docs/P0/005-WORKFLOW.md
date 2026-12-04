@@ -75,6 +75,7 @@ See `TODO.md`. Updated after each task is marked done or change-requested.
 
 **What it should do:**
 - One sentence per requirement
+- Explicitly state the linting tool (must match Tech Stack doc)
 
 **Input/Output contract:**
 - Input: what gets passed in (props, params, env vars)
@@ -120,7 +121,7 @@ After implementation, verify every spec checkbox against the actual codebase. Ap
 | Spec Item | File | Method | Result | Notes |
 |---|---|---|---|---|
 | `package.json` | Read file | PASS | Next.js 16.5.0, bun PM | |
-| `eslint.config.mjs` | Run lint | FAIL fixed | Added .agents/** ignore | Scaffold config missed this |
+| `biome.json` | Read file | PASS | Linter + formatter + assist | Must match linting tool from Tech Stack |
 | `src/app/layout.tsx` | Read file | PASS | Metadata, Geist fonts, body class | |
 | `bun run build` | Run command | PASS | 0 errors | |
 
@@ -137,6 +138,10 @@ After implementation, verify every spec checkbox against the actual codebase. Ap
 - "Notes" contains specific details (version numbers, observed output)
 - All issues must be fixed before marking task done
 - Verification report is committed with the task
+
+**CRITICAL PLAN-DRIFT GUARDRAIL:**
+- The linting tool in the spec MUST match the Tech Stack doc. If Tech Stack says Biome, verify `biome.json` exists and ESLint files do not. If Tech Stack says ESLint, verify `eslint.config.mjs` exists and `biome.json` does not.
+- This was a failure: ESLint was scaffolded instead of Biome, all verification gates missed it. Never repeat.
 
 ---
 
