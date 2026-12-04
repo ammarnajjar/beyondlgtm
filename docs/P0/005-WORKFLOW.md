@@ -67,11 +67,11 @@ See `TODO.md`. Updated after each task is marked done or change-requested.
 
 **What this change brings:**
 - One sentence per value/outcome the change enables for the user or the system
-- Focus on *why* not *what* — the business or technical impact
+- Focus on *why* not *what* - the business or technical impact
 
 **Files to create/modify:**
-- `path/to/file.tsx` — purpose
-- `path/to/file.ts` — purpose
+- `path/to/file.tsx` - purpose
+- `path/to/file.ts` - purpose
 
 **What it should do:**
 - One sentence per requirement
@@ -110,10 +110,10 @@ After implementation, verify every spec checkbox against the actual codebase. Ap
 
 **Verified by:** Agent name
 **Date:** YYYY-MM-DD
-**Build:** `bun run build` — pass/fail + output
-**Lint:** `bun run lint` — pass/fail + output
-**Tests:** `bun test` — pass/fail (if tests exist)
-**Dev:** `bun run dev` — pass/fail + output
+**Build:** `bun run build` - pass/fail + output
+**Lint:** `bun run lint` - pass/fail + output
+**Tests:** `bun test` - pass/fail (if tests exist)
+**Dev:** `bun run dev` - pass/fail + output
 
 ### Findings
 
