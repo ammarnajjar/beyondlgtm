@@ -65,6 +65,10 @@ See `TODO.md`. Updated after each task is marked done or change-requested.
 **Plan reference:** Master Plan Sec <X>, task <N>
 **Status:** [ ] not started / [in progress] / [done] / [blocked]
 
+**What this change brings:**
+- One sentence per value/outcome the change enables for the user or the system
+- Focus on *why* not *what* — the business or technical impact
+
 **Files to create/modify:**
 - `path/to/file.tsx` — purpose
 - `path/to/file.ts` — purpose
