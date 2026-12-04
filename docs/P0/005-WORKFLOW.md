@@ -1,6 +1,6 @@
 # BeyondLGTM - Implementation Workflow
 
-> Task-by-task execution loop: plan → spec → implement → review → validate → update docs → loop.
+> Task-by-task execution loop: plan → spec → approve → implement → review → verify → validate → update → loop.
 > Zero tolerance for unplanned deviations. Every change is traceable.
 
 ---
@@ -10,14 +10,16 @@
 Every task follows this cycle:
 
 ```
-1. PLAN    → Pick one task from the Master Plan (with task number)
-2. SPEC    → Write a 5-line mini-spec (scope, files, contract, check, exclusion)
-3. IMPLEMENT → Code with atomic commits, each referencing the task number
-4. REVIEW  → Agent compares output against the spec, flags drift
-5. VALIDATE → Functional check (tests pass, smoke test, phase gate criteria)
-6. UPDATE  → If drift found: update plan or create change request. If clean: mark done.
-7. LOOP    → If review fails or validation fails: fix and re-loop.
-             If both pass: advance to next task.
+1. PLAN     → Pick one task from the Master Plan (with task number)
+2. SPEC     → Write spec with checkboxes in docs/P0/NNN-Spec-W####.md
+3. APPROVE  → User reviews and approves spec before implementation
+4. IMPLEMENT → Code with atomic commits, each referencing the task number
+5. REVIEW   → Checklist audit: paths, structure, patterns, imports, types, no secrets
+6. VERIFY   → Audit every spec checkbox against actual codebase, write findings to spec file
+7. VALIDATE → Functional checks: tests, build, lint, smoke test
+8. UPDATE   → Fix any issues found in review/verify/validate. If clean: mark done.
+9. LOOP     → If review fails, verify fails, or validate fails: fix and re-loop.
+             If all pass: advance to next task.
 ```
 
 ### Rules
@@ -25,10 +27,12 @@ Every task follows this cycle:
 1. **One task at a time.** No parallel tasks. No "while we're at it."
 2. **Atomic commits.** One commit per task, optionally per sub-step. Message format: `task W<X>#<N>: <description>`.
 3. **Spec first.** Never start implementing without a written spec.
-4. **Review before advancing.** Agent review is mandatory. No skipping.
-5. **Validate before advancing.** Phase gate criteria must be met.
-6. **Update docs immediately.** If implementation diverged from the plan, fix the plan before the next task.
-7. **No scope creep.** If you find something you want to add, it goes into a backlog, not the current task.
+4. **User approves spec before implementation.** Never skip this step.
+5. **Review after every task.** Checklist audit is mandatory. No skipping.
+6. **Verify after every task.** Every spec checkbox must be checked against actual code. Findings written to spec file.
+7. **Validate after every task.** Build, lint, functional checks must pass.
+8. **Update docs immediately.** If implementation diverged, fix the plan before the next task.
+9. **No scope creep.** If you find something you want to add, it goes into a backlog, not the current task.
 
 ---
 
@@ -92,6 +96,43 @@ See `TODO.md`. Updated after each task is marked done or change-requested.
 **Impact:** Effort delta, risk delta, phase delta
 **Decision:** [approved] / [rejected] / [deferred to backlog]
 ```
+
+### Verification Template
+
+After implementation, verify every spec checkbox against the actual codebase. Append a **Verification Report** section to the spec file:
+
+```markdown
+## Verification Report
+
+**Verified by:** Agent name
+**Date:** YYYY-MM-DD
+**Build:** `bun run build` — pass/fail + output
+**Lint:** `bun run lint` — pass/fail + output
+**Tests:** `bun test` — pass/fail (if tests exist)
+**Dev:** `bun run dev` — pass/fail + output
+
+### Findings
+
+| Spec Item | File | Method | Result | Notes |
+|---|---|---|---|---|
+| `package.json` | Read file | PASS | Next.js 16.5.0, bun PM | |
+| `eslint.config.mjs` | Run lint | FAIL fixed | Added .agents/** ignore | Scaffold config missed this |
+| `src/app/layout.tsx` | Read file | PASS | Metadata, Geist fonts, body class | |
+| `bun run build` | Run command | PASS | 0 errors | |
+
+### Issues Found
+
+- **X issues found** (X fixed, Y remaining)
+- [ ] Any remaining issues before advancing to next task
+```
+
+**Rules for verification:**
+- Every checkbox from the spec must appear in the findings table
+- "Method" column describes how it was checked (Read file, Run command, grep, etc.)
+- "Result" is PASS or FAIL + fix applied
+- "Notes" contains specific details (version numbers, observed output)
+- All issues must be fixed before marking task done
+- Verification report is committed with the task
 
 ---
 
@@ -220,127 +261,127 @@ Each task references the Master Plan. Statuses: not-started, in-progress, done, 
 
 ### Phase 1: Foundation (W1-2)
 
-| # | Task | Spec | Impl | Review | Validate | Status |
-|---|------|------|------|--------|----------|--------|
-| W1-2#1 | Create Next.js app skeleton | done | done | done | done | done |
-| W1-2#2 | Install and configure shadcn/ui |  |  |  |  | not-started |
-| W1-2#3 | Set up Turso, create .env.local |  |  |  |  | not-started |
-| W1-2#4 | Define Drizzle schema (9 tables) |  |  |  |  | not-started |
-| W1-2#5 | Install Better Auth, configure magic link |  |  |  |  | not-started |
-| W1-2#6 | Create /login page |  |  |  |  | not-started |
-| W1-2#7 | Create /dashboard shell |  |  |  |  | not-started |
-| W1-2#8 | Create /courses page |  |  |  |  | not-started |
-| W1-2#9 | Create / landing page |  |  |  |  | not-started |
-| W1-2#10 | Create /pricing page |  |  |  |  | not-started |
-| W1-2#11 | Create /about page |  |  |  |  | not-started |
-| W1-2#12 | Set up CI pipeline |  |  |  |  | not-started |
-| W1-2#13 | Create scenarios/ directory |  |  |  |  | not-started |
-| W1-2#14 | Create preview-scenario.html |  |  |  |  | not-started |
-| W1-2#15 | Author Scenario #1 JSON |  |  |  |  | not-started |
-| W1-2#16 | Create validate-scenarios.ts |  |  |  |  | not-started |
-| W1-2#17 | Create seed.ts |  |  |  |  | not-started |
-| W1-2#18 | Create wrangler.jsonc |  |  |  |  | not-started |
-| W1-2#19 | Install TanStack Query |  |  |  |  | not-started |
-| W1-2#20 | Install and configure Sentry |  |  |  |  | not-started |
+| # | Task | Spec | Impl | Review | Verify | Validate | Status |
+|---|------|------|------|--------|--------|----------|--------|
+| W1-2#1 | Create Next.js app skeleton | done | done | done | done | done | done |
+| W1-2#2 | Install and configure shadcn/ui |  |  |  |  |  | not-started |
+| W1-2#3 | Set up Turso, create .env.local |  |  |  |  |  | not-started |
+| W1-2#4 | Define Drizzle schema (9 tables) |  |  |  |  |  | not-started |
+| W1-2#5 | Install Better Auth, configure magic link |  |  |  |  |  | not-started |
+| W1-2#6 | Create /login page |  |  |  |  |  | not-started |
+| W1-2#7 | Create /dashboard shell |  |  |  |  |  | not-started |
+| W1-2#8 | Create /courses page |  |  |  |  |  | not-started |
+| W1-2#9 | Create / landing page |  |  |  |  |  | not-started |
+| W1-2#10 | Create /pricing page |  |  |  |  |  | not-started |
+| W1-2#11 | Create /about page |  |  |  |  |  | not-started |
+| W1-2#12 | Set up CI pipeline |  |  |  |  |  | not-started |
+| W1-2#13 | Create scenarios/ directory |  |  |  |  |  | not-started |
+| W1-2#14 | Create preview-scenario.html |  |  |  |  |  | not-started |
+| W1-2#15 | Author Scenario #1 JSON |  |  |  |  |  | not-started |
+| W1-2#16 | Create validate-scenarios.ts |  |  |  |  |  | not-started |
+| W1-2#17 | Create seed.ts |  |  |  |  |  | not-started |
+| W1-2#18 | Create wrangler.jsonc |  |  |  |  |  | not-started |
+| W1-2#19 | Install TanStack Query |  |  |  |  |  | not-started |
+| W1-2#20 | Install and configure Sentry |  |  |  |  |  | not-started |
 
 ### Phase 2: Challenge Runner (W3)
 
-| # | Task | Spec | Impl | Review | Validate | Status |
-|---|------|------|------|--------|----------|--------|
-| W3#1 | Create ChallengeRunner component |  |  |  |  | not-started |
-| W3#2 | Build EvidencePanel |  |  |  |  | not-started |
-| W3#3 | Build ChoiceSelector |  |  |  |  | not-started |
-| W3#4 | Build AnalysisEditor |  |  |  |  | not-started |
-| W3#5 | Build FeedbackDisplay |  |  |  |  | not-started |
-| W3#6 | Create json.ts (scenario loader) |  |  |  |  | not-started |
-| W3#7 | Wire challenge loading from JSON |  |  |  |  | not-started |
-| W3#8 | Implement step progression |  |  |  |  | not-started |
-| W3#9 | Add loading/error/retry states |  |  |  |  | not-started |
-| W3#10 | Mobile layout polish |  |  |  |  | not-started |
-| W3#11 | Create /challenge/[slug]/page.tsx |  |  |  |  | not-started |
-| W3#12 | Create layouts/Base.tsx |  |  |  |  | not-started |
-| W3#13 | Create layouts/Challenge.tsx |  |  |  |  | not-started |
+| # | Task | Spec | Impl | Review | Verify | Validate | Status |
+|---|------|------|------|--------|--------|----------|--------|
+| W3#1 | Create ChallengeRunner component |  |  |  |  |  | not-started |
+| W3#2 | Build EvidencePanel |  |  |  |  |  | not-started |
+| W3#3 | Build ChoiceSelector |  |  |  |  |  | not-started |
+| W3#4 | Build AnalysisEditor |  |  |  |  |  | not-started |
+| W3#5 | Build FeedbackDisplay |  |  |  |  |  | not-started |
+| W3#6 | Create json.ts (scenario loader) |  |  |  |  |  | not-started |
+| W3#7 | Wire challenge loading from JSON |  |  |  |  |  | not-started |
+| W3#8 | Implement step progression |  |  |  |  |  | not-started |
+| W3#9 | Add loading/error/retry states |  |  |  |  |  | not-started |
+| W3#10 | Mobile layout polish |  |  |  |  |  | not-started |
+| W3#11 | Create /challenge/[slug]/page.tsx |  |  |  |  |  | not-started |
+| W3#12 | Create layouts/Base.tsx |  |  |  |  |  | not-started |
+| W3#13 | Create layouts/Challenge.tsx |  |  |  |  |  | not-started |
 
 ### Phase 3: AI Integration (W4)
 
-| # | Task | Spec | Impl | Review | Validate | Status |
-|---|------|------|------|--------|----------|--------|
-| W4#1 | Create Cloudflare Worker project |  |  |  |  | not-started |
-| W4#2 | Implement DeepInfra API client |  |  |  |  | not-started |
-| W4#3 | Implement OpenRouter API client |  |  |  |  | not-started |
-| W4#4 | Implement Local provider |  |  |  |  | not-started |
-| W4#5 | Create provider adapter |  |  |  |  | not-started |
-| W4#6 | Implement prompt construction |  |  |  |  | not-started |
-| W4#7 | Add JSON parsing/validation of AI response |  |  |  |  | not-started |
-| W4#8 | Implement fallback behavior |  |  |  |  | not-started |
-| W4#9 | Connect Worker to Pages |  |  |  |  | not-started |
-| W4#10 | Test all 3 providers |  |  |  |  | not-started |
-| W4#11 | Configure env files |  |  |  |  | not-started |
+| # | Task | Spec | Impl | Review | Verify | Validate | Status |
+|---|------|------|------|--------|--------|----------|--------|
+| W4#1 | Create Cloudflare Worker project |  |  |  |  |  | not-started |
+| W4#2 | Implement DeepInfra API client |  |  |  |  |  | not-started |
+| W4#3 | Implement OpenRouter API client |  |  |  |  |  | not-started |
+| W4#4 | Implement Local provider |  |  |  |  |  | not-started |
+| W4#5 | Create provider adapter |  |  |  |  |  | not-started |
+| W4#6 | Implement prompt construction |  |  |  |  |  | not-started |
+| W4#7 | Add JSON parsing/validation of AI response |  |  |  |  |  | not-started |
+| W4#8 | Implement fallback behavior |  |  |  |  |  | not-started |
+| W4#9 | Connect Worker to Pages |  |  |  |  |  | not-started |
+| W4#10 | Test all 3 providers |  |  |  |  |  | not-started |
+| W4#11 | Configure env files |  |  |  |  |  | not-started |
 
 ### Phase 4: Session Persistence (W5)
 
-| # | Task | Spec | Impl | Review | Validate | Status |
-|---|------|------|------|--------|----------|--------|
-| W5#1 | Define guest session shape |  |  |  |  | not-started |
-| W5#2 | Create session CRUD endpoints |  |  |  |  | not-started |
-| W5#3 | Implement guest session storage |  |  |  |  | not-started |
-| W5#4 | Implement guest-to-auth sync |  |  |  |  | not-started |
-| W5#5 | Implement anonymous session linking |  |  |  |  | not-started |
-| W5#6 | Wire TanStack Query for session state |  |  |  |  | not-started |
-| W5#7 | Persist across refresh/close/device |  |  |  |  | not-started |
-| W5#8 | Handle edge cases |  |  |  |  | not-started |
+| # | Task | Spec | Impl | Review | Verify | Validate | Status |
+|---|------|------|------|--------|--------|----------|--------|
+| W5#1 | Define guest session shape |  |  |  |  |  | not-started |
+| W5#2 | Create session CRUD endpoints |  |  |  |  |  | not-started |
+| W5#3 | Implement guest session storage |  |  |  |  |  | not-started |
+| W5#4 | Implement guest-to-auth sync |  |  |  |  |  | not-started |
+| W5#5 | Implement anonymous session linking |  |  |  |  |  | not-started |
+| W5#6 | Wire TanStack Query for session state |  |  |  |  |  | not-started |
+| W5#7 | Persist across refresh/close/device |  |  |  |  |  | not-started |
+| W5#8 | Handle edge cases |  |  |  |  |  | not-started |
 
 ### Phase 5: Progression + Dashboard (W6)
 
-| # | Task | Spec | Impl | Review | Validate | Status |
-|---|------|------|------|--------|----------|--------|
-| W6#1 | Implement course loading from DB |  |  |  |  | not-started |
-| W6#2 | Build level unlock logic |  |  |  |  | not-started |
-| W6#3 | Update ChallengeRunner access check |  |  |  |  | not-started |
-| W6#4 | Build dashboard progress display |  |  |  |  | not-started |
-| W6#5 | Add locked challenge states |  |  |  |  | not-started |
-| W6#6 | Implement 90-day pack access check |  |  |  |  | not-started |
-| W6#7 | Add "No pack" state with buy CTA |  |  |  |  | not-started |
+| # | Task | Spec | Impl | Review | Verify | Validate | Status |
+|---|------|------|------|--------|--------|----------|--------|
+| W6#1 | Implement course loading from DB |  |  |  |  |  | not-started |
+| W6#2 | Build level unlock logic |  |  |  |  |  | not-started |
+| W6#3 | Update ChallengeRunner access check |  |  |  |  |  | not-started |
+| W6#4 | Build dashboard progress display |  |  |  |  |  | not-started |
+| W6#5 | Add locked challenge states |  |  |  |  |  | not-started |
+| W6#6 | Implement 90-day pack access check |  |  |  |  |  | not-started |
+| W6#7 | Add "No pack" state with buy CTA |  |  |  |  |  | not-started |
 
 ### Phase 6: Payments (W7)
 
-| # | Task | Spec | Impl | Review | Validate | Status |
-|---|------|------|------|--------|----------|--------|
-| W7#1 | Create packs table, seed €29/€49 |  |  |  |  | not-started |
-| W7#2 | Create Stripe MP products in dashboard |  |  |  |  | not-started |
-| W7#3 | Wire /pricing to real Stripe checkout |  |  |  |  | not-started |
-| W7#4 | Generate Stripe checkout URL (Server Action) |  |  |  |  | not-started |
-| W7#5 | Implement webhook handler |  |  |  |  | not-started |
-| W7#6 | Add HMAC-SHA256 signature verification |  |  |  |  | not-started |
-| W7#7 | Handle payment.succeeded → user_pack |  |  |  |  | not-started |
-| W7#8 | Handle edge cases |  |  |  |  | not-started |
-| W7#9 | Test webhook locally |  |  |  |  | not-started |
-| W7#10 | Update dashboard pack status |  |  |  |  | not-started |
+| # | Task | Spec | Impl | Review | Verify | Validate | Status |
+|---|------|------|------|--------|--------|----------|--------|
+| W7#1 | Create packs table, seed €29/€49 |  |  |  |  |  | not-started |
+| W7#2 | Create Stripe MP products in dashboard |  |  |  |  |  | not-started |
+| W7#3 | Wire /pricing to real Stripe checkout |  |  |  |  |  | not-started |
+| W7#4 | Generate Stripe checkout URL (Server Action) |  |  |  |  |  | not-started |
+| W7#5 | Implement webhook handler |  |  |  |  |  | not-started |
+| W7#6 | Add HMAC-SHA256 signature verification |  |  |  |  |  | not-started |
+| W7#7 | Handle payment.succeeded → user_pack |  |  |  |  |  | not-started |
+| W7#8 | Handle edge cases |  |  |  |  |  | not-started |
+| W7#9 | Test webhook locally |  |  |  |  |  | not-started |
+| W7#10 | Update dashboard pack status |  |  |  |  |  | not-started |
 
 ### Phase 7: Scenario #2 + Polish (W8)
 
-| # | Task | Spec | Impl | Review | Validate | Status |
-|---|------|------|------|--------|----------|--------|
-| W8#1 | Author Scenario #2 JSON |  |  |  |  | not-started |
-| W8#2 | Validate Scenario #2 with Zod + tests |  |  |  |  | not-started |
-| W8#3 | Polish mobile layouts |  |  |  |  | not-started |
-| W8#4 | Add loading skeletons and empty states |  |  |  |  | not-started |
-| W8#5 | Add 404 page |  |  |  |  | not-started |
-| W8#6 | Accessibility pass |  |  |  |  | not-started |
-| W8#7 | Performance audit (Lighthouse) |  |  |  |  | not-started |
-| W8#8 | Test all flows end-to-end |  |  |  |  | not-started |
-| W8#9 | Deploy to staging, test with real users |  |  |  |  | not-started |
+| # | Task | Spec | Impl | Review | Verify | Validate | Status |
+|---|------|------|------|--------|--------|----------|--------|
+| W8#1 | Author Scenario #2 JSON |  |  |  |  |  | not-started |
+| W8#2 | Validate Scenario #2 with Zod + tests |  |  |  |  |  | not-started |
+| W8#3 | Polish mobile layouts |  |  |  |  |  | not-started |
+| W8#4 | Add loading skeletons and empty states |  |  |  |  |  | not-started |
+| W8#5 | Add 404 page |  |  |  |  |  | not-started |
+| W8#6 | Accessibility pass |  |  |  |  |  | not-started |
+| W8#7 | Performance audit (Lighthouse) |  |  |  |  |  | not-started |
+| W8#8 | Test all flows end-to-end |  |  |  |  |  | not-started |
+| W8#9 | Deploy to staging, test with real users |  |  |  |  |  | not-started |
 
 ### Phase 8: Launch Prep (W9)
 
-| # | Task | Spec | Impl | Review | Validate | Status |
-|---|------|------|------|--------|----------|--------|
-| W9#1 | Set up production env vars |  |  |  |  | not-started |
-| W9#2 | Connect custom domain |  |  |  |  | not-started |
-| W9#3 | Enable Cloudflare Analytics |  |  |  |  | not-started |
-| W9#4 | Verify auto-deploy on main push |  |  |  |  | not-started |
-| W9#5 | Run production smoke test |  |  |  |  | not-started |
-| W9#6 | Write launch checklist |  |  |  |  | not-started |
-| W9#7 | Prepare launch content |  |  |  |  | not-started |
-| W9#8 | Soft launch (friends/colleagues) |  |  |  |  | not-started |
-| W9#9 | Final fixes, go live |  |  |  |  | not-started |
+| # | Task | Spec | Impl | Review | Verify | Validate | Status |
+|---|------|------|------|--------|--------|----------|--------|
+| W9#1 | Set up production env vars |  |  |  |  |  | not-started |
+| W9#2 | Connect custom domain |  |  |  |  |  | not-started |
+| W9#3 | Enable Cloudflare Analytics |  |  |  |  |  | not-started |
+| W9#4 | Verify auto-deploy on main push |  |  |  |  |  | not-started |
+| W9#5 | Run production smoke test |  |  |  |  |  | not-started |
+| W9#6 | Write launch checklist |  |  |  |  |  | not-started |
+| W9#7 | Prepare launch content |  |  |  |  |  | not-started |
+| W9#8 | Soft launch (friends/colleagues) |  |  |  |  |  | not-started |
+| W9#9 | Final fixes, go live |  |  |  |  |  | not-started |
