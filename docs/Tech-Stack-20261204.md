@@ -47,14 +47,14 @@ sources: [Architecture-20261203.md, P0/001-P0-Brainstorm.md, P0/002-Master-Plan.
 
 ### Required Software
 
-| Software | Purpose | Version |
-|---|---|---|
-| Node.js (LTS) or compatible runtime | System runtime | 20.x LTS |
-| Bun | Package manager + runtime | Latest stable |
-| Git | Version control | Latest stable |
-| turso CLI | Database management | Latest stable |
-| wrangler CLI | Cloudflare Workers management | Latest stable |
-| stripe CLI | Webhook local testing | Latest stable |
+| Software | Purpose | Install | Version |
+|---|---|---|---|
+| Node.js (LTS) | System runtime | `brew install node@20` or nvm | 20.x LTS |
+| Bun | Package manager + runtime | `curl -fsSL https://bun.sh/install | bash` | Latest stable |
+| Git | Version control | `brew install git` | Latest stable |
+| turso CLI | Database management | `brew install tursodatabase/tap/turso` | Latest stable |
+| wrangler CLI | Cloudflare Workers management | `npm install -g wrangler` | Latest stable |
+| stripe CLI | Webhook local testing | `brew install stripe/stripe/stripe` | Latest stable |
 
 ### Local Setup Commands
 
@@ -76,7 +76,10 @@ bun add @stripe/stripe-js stripe
 bun add @sentry/nextjs
 
 # 4. Install dev dependencies
-bun add -d biome vitest @testing-library/react @testing-library/jest-dom jsdom @playwright/test
+bun add -d @biomejs/biome vitest @testing-library/react @testing-library/jest-dom jsdom @playwright/test
+
+# 5. Install Drizzle CLI
+bun add -d drizzle-kit
 
 # 5. Initialize shadcn/ui
 bunx shadcn@latest init
@@ -154,25 +157,25 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 
 Full-stack React framework. Server Components for data fetching, Server Actions for mutations, static generation for marketing pages.
 
-| Package | Purpose |
-|---|---|
-| `next` | Framework |
-| `react` / `react-dom` | UI library |
-| `@tanstack/react-query` | Client-side data fetching and caching |
+| Package | Install | Purpose |
+|---|---|---|
+| `next` | `bun add next` | Framework |
+| `react` / `react-dom` | `bun add react react-dom` | UI library |
+| `@tanstack/react-query` | `bun add @tanstack/react-query` | Client-side data fetching and caching |
 
 ### shadcn/ui + Tailwind CSS v4
 
 Copy-paste component library built on Radix primitives and Tailwind CSS.
 
-| Package | Purpose |
-|---|---|
-| `tailwindcss` (v4) | CSS framework |
-| `@tailwindcss/cli` | Build-time CSS processing |
-| `class-variance-authority` | Component variant management |
-| `clsx` / `tailwind-merge` | CSS class merging |
-| `cmdk` (optional) | Command palette |
-| `react-day-picker` (optional) | Date picker |
-| `recharts` (optional, v2+) | Charts for analytics dashboard |
+| Package | Install | Purpose |
+|---|---|---|
+| `tailwindcss` (v4) | `bun add tailwindcss@next` | CSS framework |
+| `@tailwindcss/cli` | `bun add -d @tailwindcss/cli` | Build-time CSS processing |
+| `class-variance-authority` | `bun add class-variance-authority` | Component variant management |
+| `clsx` / `tailwind-merge` | `bun add clsx tailwind-merge` | CSS class merging |
+| `cmdk` (optional) | `bun add cmdk` | Command palette |
+| `react-day-picker` (optional) | `bun add react-day-picker` | Date picker |
+| `recharts` (optional, v2+) | `bun add recharts` | Charts for analytics dashboard |
 
 **shadcn/ui components used:**
 
@@ -275,12 +278,12 @@ npx drizzle-kit studio
 
 Type-safe query builder with Turso support and native Better Auth adapter.
 
-| Package | Purpose |
-|---|---|
-| `drizzle-orm` | ORM library |
-| `@libsql/client` | Turso client for Drizzle |
-| `better-sqlite3` | Local SQLite client for seed scripts |
-| `drizzle-kit` | Schema migrations + schema browser |
+| Package | Install | Purpose |
+|---|---|---|
+| `drizzle-orm` | `bun add drizzle-orm` | ORM library |
+| `@libsql/client` | `bun add @libsql/client` | Turso client for Drizzle |
+| `better-sqlite3` | `bun add better-sqlite3` | Local SQLite client for seed scripts |
+| `drizzle-kit` | `bun add -d drizzle-kit` | Schema migrations + schema browser |
 
 **Tables (9 total):**
 
@@ -302,9 +305,9 @@ Type-safe query builder with Turso support and native Better Auth adapter.
 
 Magic link authentication via Resend. Zero client bundle. Built by the Resend team, which gives faster Next.js integration.
 
-| Package | Purpose |
-|---|---|
-| `@better-auth/cli` | CLI for auth setup |
+| Package | Install | Purpose |
+|---|---|---|
+| `@better-auth/cli` | `bun add @better-auth/cli` | CLI for auth setup |
 
 | Feature | Configuration |
 |---|---|
@@ -347,9 +350,9 @@ Transaction email delivery for magic links and purchase confirmations.
 
 Merchant of Record. Handles global VAT compliance, checkout UI, license keys, one-time payments.
 
-| Package | Purpose |
-|---|---|
-| `stripe` | Server-side SDK |
+| Package | Install | Purpose |
+|---|---|---|
+| `stripe` | `bun add stripe` | Server-side SDK |
 
 | Feature | Configuration |
 |---|---|
@@ -439,12 +442,12 @@ If AI evaluation fails (timeout, rate limit, malformed JSON): return `expected_s
 
 ### Unit / Integration: Vitest
 
-| Package | Purpose |
-|---|---|
-| `vitest` | Test runner |
-| `@testing-library/react` | Component testing |
-| `@testing-library/jest-dom` | DOM assertions |
-| `jsdom` | DOM environment |
+| Package | Install | Purpose |
+|---|---|---|
+| `vitest` | `bun add -d vitest` | Test runner |
+| `@testing-library/react` | `bun add -d @testing-library/react` | Component testing |
+| `@testing-library/jest-dom` | `bun add -d @testing-library/jest-dom` | DOM assertions |
+| `jsdom` | `bun add -d jsdom` | DOM environment |
 
 **Test suites:**
 
@@ -454,9 +457,9 @@ If AI evaluation fails (timeout, rate limit, malformed JSON): return `expected_s
 
 ### End-to-End: Playwright
 
-| Package | Purpose |
-|---|---|
-| `@playwright/test` | Browser automation |
+| Package | Install | Purpose |
+|---|---|---|
+| `@playwright/test` | `bun add -d @playwright/test` | Browser automation |
 
 **Test suites:**
 
@@ -467,9 +470,9 @@ If AI evaluation fails (timeout, rate limit, malformed JSON): return `expected_s
 
 ### Linting: Biome
 
-| Package | Purpose |
-|---|---|
-| `biome` | Linter + formatter |
+| Package | Install | Purpose |
+|---|---|---|
+| `biome` | `bun add -d @biomejs/biome` | Linter + formatter |
 
 ```bash
 bun run lint         # check
