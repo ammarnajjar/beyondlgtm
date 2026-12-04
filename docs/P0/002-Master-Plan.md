@@ -34,6 +34,7 @@ P0 = the minimal working product that validates demand.
 **Tasks:**
 
 1. `bun create next-app` with Tailwind + TypeScript + Turbopack
+- [AD-HOC] Install precommit formatting hook (lint-staged + simple-git-hooks + Biome)
 2. Install shadcn/ui, configure theme (mobile-first dark/light)
 3. Set up Turso, create `.env.local` with connection string
 4. Define Drizzle schema (all 8 tables), run `drizzle-kit push`
