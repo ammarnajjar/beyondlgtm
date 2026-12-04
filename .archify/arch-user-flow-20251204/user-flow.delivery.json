@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "0da99627-1276-40cb-aae7-da0e6872ce7f",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/Users/anajjar/code/beyondlgtm/.archify/arch-user-flow-20251204/candidate.json",
+  "output": "/Users/anajjar/code/beyondlgtm/.archify/arch-user-flow-20251204/user-flow.html",
+  "specification": {
+    "sha256": "8dc5cfd82fec5fa995a404b40716af6ea522178eb7df0cf3fe87f5d50edf86a5",
+    "bytes": 3344
+  },
+  "artifact": {
+    "sha256": "2678f85c65ffe1453bfce79cb8243abde52808a03a193298af505110c13557d5",
+    "bytes": 944022
+  }
+}

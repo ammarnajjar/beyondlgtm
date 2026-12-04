@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/anajjar/code/beyondlgtm/.archify/arch-user-flow-20251204/candidate.json",
+    "sha256": "8dc5cfd82fec5fa995a404b40716af6ea522178eb7df0cf3fe87f5d50edf86a5",
+    "bytes": 3344
+  },
+  "artifact": {
+    "path": "/Users/anajjar/code/beyondlgtm/.archify/arch-user-flow-20251204/user-flow.html",
+    "sha256": "2678f85c65ffe1453bfce79cb8243abde52808a03a193298af505110c13557d5",
+    "bytes": 944022
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/anajjar/code/beyondlgtm/.archify/arch-user-flow-20251204/user-flow.finalize.json",
+    "summaryReceipt": "/Users/anajjar/code/beyondlgtm/.archify/arch-user-flow-20251204/user-flow.finalize-summary.json",
+    "browserCheckReceipt": "/Users/anajjar/code/beyondlgtm/.archify/arch-user-flow-20251204/user-flow.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.4",
+    "availableVersion": "3.3.4",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-04T08:57:25.004Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2715,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "BeyondLGTM — User Flow",
+    "output": "user-flow.html",
+    "quality_profile": "showcase",
+    "animation": "trace"
+  },
+  "lanes": [
+    { "id": "user", "label": "User" },
+    { "id": "system", "label": "System" }
+  ],
+  "nodes": [
+    { "id": "visit", "lane": "user", "col": 0, "type": "external", "label": "Visit site", "icon": "person" },
+    { "id": "landing", "lane": "system", "col": 1, "type": "frontend", "label": "Landing page", "sublabel": "Static, zero JS" },
+    { "id": "choose", "lane": "user", "col": 2, "type": "external", "label": "Try free challenge", "icon": "flag" },
+    { "id": "decide-action", "lane": "user", "col": 3, "type": "external", "label": "Sign up, continue, or quit", "icon": "decision", "yOffset": 80 },
+    { "id": "quit", "lane": "user", "col": 2, "type": "external", "label": "Quit", "icon": "stop", "yOffset": 160 },
+    { "id": "load-challenge", "lane": "system", "col": 3, "type": "cloud", "label": "Load challenge", "sublabel": "JSON from disk" },
+    { "id": "show-evidence", "lane": "system", "col": 3, "type": "frontend", "label": "Show evidence", "sublabel": "Metrics, logs", "yOffset": 80 },
+    { "id": "ai-eval", "lane": "system", "col": 3, "type": "cloud", "label": "AI evaluation", "sublabel": "DeepSeek V4.1, temp 0.3", "yOffset": 160 },
+    { "id": "show-feedback", "lane": "system", "col": 3, "type": "frontend", "label": "Score + feedback", "sublabel": "Rubric-based", "yOffset": 240 },
+    { "id": "checkout", "lane": "system", "col": 3, "type": "external", "label": "Stripe checkout", "sublabel": "Hosted, MoR", "yOffset": 320 },
+    { "id": "unlock-packs", "lane": "system", "col": 3, "type": "cloud", "label": "Unlock packs", "sublabel": "90-day window", "yOffset": 400 },
+    { "id": "dashboard", "lane": "system", "col": 3, "type": "frontend", "label": "Dashboard", "sublabel": "Progress + courses", "yOffset": 480 },
+    { "id": "continue-play", "lane": "user", "col": 3, "type": "external", "label": "Play more challenges", "icon": "active", "yOffset": 320 }
+  ],
+  "edges": [
+    { "from": "visit", "to": "landing", "role": "main" },
+    { "from": "landing", "to": "choose", "role": "main" },
+    { "from": "choose", "to": "load-challenge", "role": "main", "label": "try" },
+    { "from": "choose", "to": "quit", "role": "branch", "label": "leave" },
+    { "from": "load-challenge", "to": "show-evidence", "role": "main" },
+    { "from": "show-evidence", "to": "ai-eval", "role": "main", "label": "submit" },
+    { "from": "ai-eval", "to": "show-feedback", "role": "main" },
+    { "from": "show-feedback", "to": "decide-action", "role": "main" },
+    { "from": "decide-action", "to": "checkout", "role": "branch", "label": "subscribe" },
+    { "from": "decide-action", "to": "continue-play", "role": "branch", "label": "continue" },
+    { "from": "decide-action", "to": "quit", "role": "branch", "label": "quit" },
+    { "from": "continue-play", "to": "load-challenge", "role": "return" },
+    { "from": "checkout", "to": "unlock-packs", "role": "main" },
+    { "from": "unlock-packs", "to": "dashboard", "role": "main" }
+  ],
+  "mainPath": ["visit", "landing", "choose", "load-challenge", "show-evidence", "ai-eval", "show-feedback", "decide-action", "checkout", "unlock-packs", "dashboard"]
+}
