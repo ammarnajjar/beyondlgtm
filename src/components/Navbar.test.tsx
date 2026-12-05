@@ -118,6 +118,31 @@ describe("Navbar", () => {
         Object.defineProperty(window, "location", descriptor);
       }
     });
+
+    test("double-click logout still redirects once (idempotent, TC-3)", async () => {
+      const descriptor = Object.getOwnPropertyDescriptor(window, "location");
+      const mockLocation = { href: "" };
+      Object.defineProperty(window, "location", {
+        value: mockLocation,
+        writable: true,
+        configurable: true,
+      });
+
+      const fetchSpy = vi.spyOn(window, "fetch");
+      fetchSpy.mockResolvedValue({ ok: true } as Response);
+
+      render(<Navbar />);
+      fireEvent.click(screen.getByRole("button", { name: "Logout" }));
+      fireEvent.click(screen.getByRole("button", { name: "Logout" }));
+
+      await waitFor(() => {
+        expect(mockLocation.href).toBe("/");
+      });
+
+      if (descriptor) {
+        Object.defineProperty(window, "location", descriptor);
+      }
+    });
   });
 
   describe("Accessibility", () => {

@@ -82,6 +82,20 @@ describe("DashboardContent", () => {
 
       await waitFor(() => {
         expect(screen.getByText(/Welcome/)).toBeInTheDocument();
+        // React renders undefined as empty string in JSX text nodes
+      });
+    });
+
+    test("renders greeting when name is null — no 'undefined' in UI (TC-8)", async () => {
+      mockSession({
+        session: { token: "abc123", userId: "usr-1", expiresAt: "2099-01-01" },
+        user: { id: "usr-1", name: null as any, email: "null-name@example.com" },
+      });
+      render(<DashboardContent />);
+
+      await waitFor(() => {
+        // React renders null as empty string — no "null" text in greeting
+        expect(screen.queryByText(/null/i)).not.toBeInTheDocument();
       });
     });
 
@@ -128,6 +142,16 @@ describe("DashboardContent", () => {
         const signInLink = screen.getByRole("link", { name: "Sign in" });
         expect(signInLink).toBeInTheDocument();
         expect(signInLink).toHaveAttribute("href", "/login");
+      });
+    });
+
+    test("Sign in link is native <a> tag (hard navigation, TC-2)", async () => {
+      mockSession(null);
+      render(<DashboardContent />);
+
+      await waitFor(() => {
+        const signInLink = screen.getByRole("link", { name: "Sign in" });
+        expect(signInLink.tagName).toBe("A");
       });
     });
 
@@ -181,7 +205,20 @@ describe("DashboardContent", () => {
         ok: false,
         status: 500,
         json: async () => ({ error: "Internal Server Error" }),
-      } as Response);
+      } as unknown as Response);
+      render(<DashboardContent />);
+
+      await waitFor(() => {
+        expect(screen.getByText("Sign in to view your progress")).toBeInTheDocument();
+      });
+    });
+
+    test("401 Unauthorized — treats as guest (TC-6, expired session)", async () => {
+      vi.spyOn(window, "fetch").mockResolvedValue({
+        ok: false,
+        status: 401,
+        json: async () => ({ error: "Unauthorized" }),
+      } as unknown as Response);
       render(<DashboardContent />);
 
       await waitFor(() => {

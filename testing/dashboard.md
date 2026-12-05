@@ -30,6 +30,18 @@
 
 ---
 
+### TC-2a: Sign in button is native <a> tag (hard navigation)
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Open /dashboard as guest | Sign-in prompt visible |
+| 2 | | Sign-in element is `<a href="/login">` (not Next.js `<Link>`) |
+| 3 | | Clicking triggers full page reload to /login |
+
+**Note**: Using `<a>` instead of `<Link>` means the sign-in flow does a hard navigation. This may be intentional for auth flows that need to clear state.
+
+---
+
 ### TC-3: Logout from dashboard
 
 | Step | Action | Expected Result |
@@ -41,6 +53,19 @@
 | 5 | | Cannot access /dashboard (should see sign-in prompt) |
 
 **E2E selector hint**: `button:has-text("Logout")`, `window.location.href === "/"`
+
+---
+
+### TC-3a: Logout double-click — idempotent (still redirects once)
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Dev login | At /dashboard, logged in |
+| 2 | Click "Logout" twice rapidly | |
+| 3 | | Redirects to / (once) |
+| 4 | | Two POST /api/auth/sign-out requests may fire (race) |
+
+**Note**: Both clicks fire separate fetch calls. The `.catch()` guard prevents unhandled rejections. Both redirects go to `/` — browser handles duplicate navigation gracefully.
 
 ---
 
@@ -85,6 +110,19 @@
 
 ---
 
+### TC-6a: 401 Unauthorized — treats as guest (expired session)
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Open /dashboard with session (logged in) | |
+| 2 | Mock /api/auth/get-session to return 401 | |
+| 3 | | Sign-in prompt shows (same as guest) |
+| 4 | | No crash, no error toast |
+
+**Note**: 401 is the more common failure mode (expired session cookie). The `!r.ok` guard covers 400-599.
+
+---
+
 ### TC-7: Sign-out fails — still redirects home
 
 | Step | Action | Expected Result |
@@ -108,6 +146,18 @@
 | 3 | | No broken UI, no "undefined" in text |
 
 **Note**: Better Auth sets user.name from email if not provided. Verify actual behavior.
+
+---
+
+### TC-8a: User name is null — no "null" or "undefined" text in greeting
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Mock /api/auth/get-session returns user with name: null | |
+| 2 | | Greeting shows without "null" or "undefined" text |
+| 3 | | React renders null as empty string in JSX |
+
+**Note**: React treats `null` and `undefined` identically in JSX text nodes — both render as empty string.
 
 ---
 
@@ -221,8 +271,10 @@
 | TC ID | Playwright test name |
 |-------|---------------------|
 | TC-1 | `dashboard-logged-in.spec.ts: logged in shows greeting` |
-| TC-2 | `dashboard-guest.spec.ts: guest shows sign-in prompt` |
-| TC-3 | `dashboard-logout.spec.ts: logout redirects to home` |
+| TC-2a | `dashboard-guest.spec.ts: sign-in is native <a> tag` |
+| TC-3a | `dashboard-logout.spec.ts: double-click logout idempotent` |
+| TC-6a | `dashboard-errors.spec.ts: 401 Unauthorized treats as guest` |
+| TC-8a | `dashboard-edge-cases.spec.ts: null name renders without "null"` |
 | TC-5 | `dashboard-loading.spec.ts: loading state while fetching session` |
 | TC-6 | `dashboard-errors.spec.ts: session fetch failure treats as guest` |
 | TC-11 | `dashboard-security.spec.ts: XSS in user name` |
