@@ -17,7 +17,7 @@ Every task follows this cycle:
 5. REVIEW   → Checklist audit: paths, structure, patterns, imports, types, no secrets
 6. VERIFY   → Audit every spec checkbox against actual codebase, write findings to spec file
 7. VALIDATE → Functional checks: tests, build, lint, smoke test
-8. UPDATE   → Fix any issues found in review/verify/validate. If clean: mark done.
+8. UPDATE   → Fix any issues. Write/update testing/<feature>.md. If clean: mark done.
 9. LOOP     → If review fails, verify fails, or validate fails: fix and re-loop.
              If all pass: advance to next task.
 ```
@@ -101,6 +101,46 @@ See `TODO.md`. Updated after each task is marked done or change-requested.
 **Impact:** Effort delta, risk delta, phase delta
 **Decision:** [approved] / [rejected] / [deferred to backlog]
 ```
+
+### Test Cases Template
+
+Each feature gets a markdown file in `testing/` named `<feature-slug>.md`. Written or updated **after** implementation. These are implementation-agnostic scenarios — they describe *what* to test, not *how* to test it. Use them later to write E2E tests.
+
+Format:
+
+```markdown
+# Test Cases: <Feature Name>
+
+## Happy Path
+
+### TC-N: <Scenario title>
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | <action> | <result> |
+
+**E2E selector hint**: <selector hints for future automation>
+
+---
+
+## Edge Cases
+
+### TC-N: <Scenario title>
+...
+```
+
+Rules:
+- One file per feature (component, page, or API flow)
+- Happy paths first, then validation, then edge cases
+- Each TC gets a unique ID (TC-N) for tracing across specs, verification, and E2E
+- "E2E selector hint" column documents CSS selectors / role queries for future automation
+- Update the file when the feature changes (new validation rules, new flows, etc.)
+
+**When to write**: After implementation and lint/build pass. Do it during the UPDATE step.
+
+**When to update**: When requirements change, bugs are found, or new flows are added.
+
+---
 
 ### Verification Template
 
@@ -260,6 +300,7 @@ After each phase, functional validation:
 - [ ] Manual smoke test: core flow works end-to-end
 - [ ] Mobile viewport: 375px, 768px, 1024px all render correctly
 - [ ] No `console.log` or `debugger` statements in production code
+- [ ] `testing/<feature>.md` written or updated for each new feature
 
 ---
 

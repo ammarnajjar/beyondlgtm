@@ -88,9 +88,7 @@ describe("Login", () => {
       submitForm(container);
 
       await waitFor(() => {
-        expect(screen.getByRole("alert").textContent).toBe(
-          "Check your email for the sign-in link.",
-        );
+        expect(screen.getByText("Check your email for the sign-in link.")).not.toBeNull();
       });
     });
 

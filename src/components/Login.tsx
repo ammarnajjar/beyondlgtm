@@ -18,10 +18,12 @@ export function Login({ isDev: propIsDev, email: propEmail }: { isDev?: boolean;
   const [email, setEmail] = useState(propEmail ?? "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setSuccess(null);
 
     if (!email) {
       setError("Email is required");
@@ -58,7 +60,7 @@ export function Login({ isDev: propIsDev, email: propEmail }: { isDev?: boolean;
 
         // Better Auth magic-link redirects on email click, not on submission.
         // Browser stays on page; user checks email for the link.
-        setError("Check your email for the sign-in link.");
+        setSuccess("Check your email for the sign-in link.");
         setEmail("");
       }
     } catch (err) {
@@ -91,6 +93,8 @@ export function Login({ isDev: propIsDev, email: propEmail }: { isDev?: boolean;
       <Button type="submit" className="h-12 text-base w-full" disabled={loading}>
         {loading ? "Sending..." : "Send magic link"}
       </Button>
+
+      {success && <p className="text-sm text-zinc-600 dark:text-zinc-400">{success}</p>}
 
       {error && (
         <p className="text-sm text-red-600 dark:text-red-400" role="alert">
