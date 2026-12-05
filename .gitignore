@@ -35,3 +35,6 @@ skills-lock.json
 # database
 *.db
 *.db-journal
+
+# generated drizzle schemas (merged into src/drizzle/schema.ts)
+auth-schema.ts
