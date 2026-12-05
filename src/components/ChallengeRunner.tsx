@@ -39,7 +39,11 @@ export function ChallengeRunner({ scenario }: ChallengeRunnerProps): React.JSX.E
     const hasChoice = step.choices && choices[currentStep] !== null;
     const hasAnalysis = (analyses[currentStep] ?? "").trim().length > 0;
 
-    if (!hasChoice && !hasAnalysis) return;
+    if (step.choices && step.analysis_prompt) {
+      if (!hasChoice || !hasAnalysis) return;
+    } else if (!hasChoice && !hasAnalysis) {
+      return;
+    }
 
     // Simulate feedback for the current step
     const expectedScore =
@@ -63,6 +67,15 @@ export function ChallengeRunner({ scenario }: ChallengeRunnerProps): React.JSX.E
 
   const step = scenario.steps[currentStep];
   const progressText = `Step ${currentStep + 1} of ${totalSteps}`;
+  const navDisabled = (() => {
+    if (step.choices && step.analysis_prompt) {
+      return !choices[currentStep] || !(analyses[currentStep] ?? "").trim().length;
+    }
+    if (step.choices) {
+      return !choices[currentStep];
+    }
+    return !(analyses[currentStep] ?? "").trim().length;
+  })();
 
   return (
     <div className="flex flex-col gap-6">
@@ -104,7 +117,6 @@ export function ChallengeRunner({ scenario }: ChallengeRunnerProps): React.JSX.E
             choices={step.choices}
             selectedId={choices[currentStep]}
             onSelect={handleSelectChoice}
-            onSubmit={!isComplete || step.analysis_prompt ? handleNext : undefined}
           />
         </div>
       )}
@@ -117,22 +129,7 @@ export function ChallengeRunner({ scenario }: ChallengeRunnerProps): React.JSX.E
             prompt={step.analysis_prompt}
             value={analyses[currentStep] ?? ""}
             onChange={handleAnalysisChange}
-            onSubmit={handleNext}
           />
-        </div>
-      )}
-
-      {/* Only Next button if no analysis editor */}
-      {!step.analysis_prompt && step.choices && (
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={handleNext}
-            disabled={!choices[currentStep]}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:pointer-events-none disabled:opacity-50"
-          >
-            Next
-          </button>
         </div>
       )}
 
@@ -151,11 +148,12 @@ export function ChallengeRunner({ scenario }: ChallengeRunnerProps): React.JSX.E
         >
           Back
         </button>
-        {!step.analysis_prompt && !step.choices && (
+        {(step.choices || step.analysis_prompt) && (
           <button
             type="button"
             onClick={handleNext}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700"
+            disabled={navDisabled}
+            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:pointer-events-none disabled:opacity-50"
           >
             {isComplete ? "Finish" : "Next"}
           </button>

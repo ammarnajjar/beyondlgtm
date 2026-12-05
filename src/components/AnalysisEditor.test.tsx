@@ -33,16 +33,10 @@ describe("AnalysisEditor", () => {
       expect(screen.getByText("0 / 500")).toBeInTheDocument();
     });
 
-    test("Submit button is shown when onSubmit is provided (TC-11)", () => {
-      render(
-        <AnalysisEditor prompt={mockPrompt} value="" onChange={() => {}} onSubmit={() => {}} />,
-      );
-      expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
-    });
-
-    test("no Submit button when onSubmit is not provided", () => {
-      render(<AnalysisEditor prompt={mockPrompt} value="" onChange={() => {}} />);
+    test("does not render submit button (TC-12)", () => {
+      render(<AnalysisEditor prompt={mockPrompt} value="text" onChange={() => {}} />);
       expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Submit" })).not.toBeInTheDocument();
     });
   });
 
@@ -149,62 +143,10 @@ describe("AnalysisEditor", () => {
     });
   });
 
-  describe("Disabled state", () => {
-    test("Submit button is disabled when value is empty (TC-11)", () => {
-      render(
-        <AnalysisEditor prompt={mockPrompt} value="" onChange={() => {}} onSubmit={() => {}} />,
-      );
-      expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
-    });
-
-    test("Submit button is disabled when value is only whitespace (TC-11)", () => {
-      render(
-        <AnalysisEditor prompt={mockPrompt} value="   " onChange={() => {}} onSubmit={() => {}} />,
-      );
-      expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
-    });
-
-    test("Submit button is enabled when value has non-empty text (TC-11)", () => {
-      render(
-        <AnalysisEditor
-          prompt={mockPrompt}
-          value="some text"
-          onChange={() => {}}
-          onSubmit={() => {}}
-        />,
-      );
-      expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
-    });
-
-    test("Submit button has correct styling (TC-11)", () => {
-      render(
-        <AnalysisEditor prompt={mockPrompt} value="text" onChange={() => {}} onSubmit={() => {}} />,
-      );
-      const btn = screen.getByRole("button", { name: "Next" });
-      expect(btn).toHaveClass("bg-blue-600");
-      expect(btn).toHaveClass("text-white");
-    });
-
-    test("Submit button has minimum width (TC-11)", () => {
-      render(
-        <AnalysisEditor prompt={mockPrompt} value="text" onChange={() => {}} onSubmit={() => {}} />,
-      );
-      const btn = screen.getByRole("button", { name: "Next" });
-      expect(btn).toHaveClass("min-w-16");
-    });
-  });
-
   describe("Value propagation", () => {
     test("textarea shows initial value (TC-13)", () => {
       const existingText = "Previously entered analysis";
-      render(
-        <AnalysisEditor
-          prompt={mockPrompt}
-          value={existingText}
-          onChange={() => {}}
-          onSubmit={() => {}}
-        />,
-      );
+      render(<AnalysisEditor prompt={mockPrompt} value={existingText} onChange={() => {}} />);
       const textarea = document.querySelector("textarea") as HTMLTextAreaElement;
       expect(textarea.value).toBe(existingText);
     });
@@ -223,35 +165,6 @@ describe("AnalysisEditor", () => {
       fireEvent.change(textarea, { target: { value: "hello" } });
 
       expect(onChange).toHaveBeenCalledWith("hello");
-    });
-  });
-
-  describe("Submit", () => {
-    test("onSubmit is called when Next is clicked (TC-11)", async () => {
-      const onSubmit = vi.fn();
-      render(
-        <AnalysisEditor
-          prompt={mockPrompt}
-          value="some text"
-          onChange={() => {}}
-          onSubmit={onSubmit}
-        />,
-      );
-
-      fireEvent.click(screen.getByRole("button", { name: "Next" }));
-      expect(onSubmit).toHaveBeenCalled();
-    });
-
-    test("onSubmit is not called when button is disabled (TC-11)", async () => {
-      const onSubmit = vi.fn();
-      render(
-        <AnalysisEditor prompt={mockPrompt} value="" onChange={() => {}} onSubmit={onSubmit} />,
-      );
-
-      // Button is disabled, click should be a no-op
-      const btn = screen.getByRole("button", { name: "Next" });
-      fireEvent.click(btn);
-      expect(onSubmit).not.toHaveBeenCalled();
     });
   });
 

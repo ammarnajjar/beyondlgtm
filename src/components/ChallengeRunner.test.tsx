@@ -821,10 +821,12 @@ describe("ChallengeRunner", () => {
       await userEvent.type(ta, "s2");
       await userEvent.click(screen.getByRole("button", { name: "Next" }));
 
-      // Step 3: analysis only (no choices), click AnalysisEditor's Next
+      // Step 3: analysis only (no choices), click footer Next/Finish
       ta = document.querySelector("textarea") as HTMLTextAreaElement;
       await userEvent.type(ta, "s3");
-      await userEvent.click(screen.getByRole("button", { name: "Next" }));
+      // Footer "Finish" button is the last "Next" button in DOM
+      const allNext = screen.getAllByRole("button", { name: /Next|Finish/ });
+      await userEvent.click(allNext.at(-1));
 
       // All 3 feedback cards visible
       await waitFor(() => {

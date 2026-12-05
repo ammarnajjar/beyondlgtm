@@ -1,20 +1,17 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import type { Choice } from "@/lib/scenario-types";
 
 interface ChoiceSelectorProps {
   choices: Choice[];
   selectedId: string | null;
   onSelect: (id: string) => void;
-  onSubmit?: () => void;
 }
 
 export function ChoiceSelector({
   choices,
   selectedId,
   onSelect,
-  onSubmit,
 }: ChoiceSelectorProps): React.JSX.Element {
   return (
     <div className="flex flex-col gap-2">
@@ -46,15 +43,6 @@ export function ChoiceSelector({
           </button>
         );
       })}
-      <div className="mt-2 flex justify-end">
-        <Button
-          onClick={() => onSubmit?.()}
-          disabled={!selectedId}
-          className="bg-blue-600 text-white hover:bg-blue-700"
-        >
-          {onSubmit ? "Submit" : "Next"}
-        </Button>
-      </div>
     </div>
   );
 }

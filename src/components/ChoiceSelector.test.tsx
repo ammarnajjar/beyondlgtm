@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { ChoiceSelector } from "@/components/ChoiceSelector";
@@ -12,7 +12,6 @@ const choices: Choice[] = [
 
 describe("ChoiceSelector", () => {
   beforeEach(() => {
-    vi.restoreAllMocks();
     cleanup();
   });
 
@@ -26,31 +25,13 @@ describe("ChoiceSelector", () => {
 
     test("each choice has a radio circle with letter label (TC-9)", () => {
       render(<ChoiceSelector choices={choices} selectedId={null} onSelect={() => {}} />);
-      // 3 choice buttons + 1 Submit button = 4 total buttons
+      // 3 choice buttons only (no Submit/Next button)
       const buttons = screen.getAllByRole("button");
-      expect(buttons).toHaveLength(4);
+      expect(buttons).toHaveLength(3);
       // Check letter labels are shown (A, B, C)
       expect(screen.getByText("A")).toBeInTheDocument();
       expect(screen.getByText("B")).toBeInTheDocument();
       expect(screen.getByText("C")).toBeInTheDocument();
-    });
-
-    test("renders Submit button when onSubmit is provided (TC-10)", () => {
-      render(
-        <ChoiceSelector
-          choices={choices}
-          selectedId={null}
-          onSelect={() => {}}
-          onSubmit={() => {}}
-        />,
-      );
-      expect(screen.getByRole("button", { name: "Submit" })).toBeInTheDocument();
-    });
-
-    test("renders Next button when onSubmit is not provided (TC-10)", () => {
-      render(<ChoiceSelector choices={choices} selectedId={null} onSelect={() => {}} />);
-      // Without onSubmit, the button shows "Next" instead of "Submit"
-      expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
     });
   });
 
@@ -105,36 +86,6 @@ describe("ChoiceSelector", () => {
     });
   });
 
-  describe("Disabled state", () => {
-    test("Submit button is disabled when no selection (TC-10)", () => {
-      render(
-        <ChoiceSelector
-          choices={choices}
-          selectedId={null}
-          onSelect={() => {}}
-          onSubmit={() => {}}
-        />,
-      );
-      expect(screen.getByRole("button", { name: "Submit" })).toBeDisabled();
-    });
-
-    test("Submit button is enabled when selection is made (TC-10)", () => {
-      render(
-        <ChoiceSelector choices={choices} selectedId="a" onSelect={() => {}} onSubmit={() => {}} />,
-      );
-      expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled();
-    });
-
-    test("Submit button has correct text color (TC-10)", () => {
-      render(
-        <ChoiceSelector choices={choices} selectedId="a" onSelect={() => {}} onSubmit={() => {}} />,
-      );
-      const btn = screen.getByRole("button", { name: "Submit" });
-      expect(btn).toHaveClass("text-white");
-      expect(btn).toHaveClass("bg-blue-600");
-    });
-  });
-
   describe("Callback", () => {
     test("onSelect is called with choice id (TC-9)", async () => {
       const onSelect = vi.fn();
@@ -142,31 +93,6 @@ describe("ChoiceSelector", () => {
 
       fireEvent.click(screen.getByText("Option C"));
       expect(onSelect).toHaveBeenCalledWith("c");
-    });
-
-    test("onSubmit is called when Submit is clicked (TC-10)", async () => {
-      const onSubmit = vi.fn();
-      render(
-        <ChoiceSelector choices={choices} selectedId="a" onSelect={() => {}} onSubmit={onSubmit} />,
-      );
-
-      fireEvent.click(screen.getByRole("button", { name: "Submit" }));
-      expect(onSubmit).toHaveBeenCalled();
-    });
-
-    test("onSubmit is not called when Submit is disabled (TC-10)", async () => {
-      const onSubmit = vi.fn();
-      render(
-        <ChoiceSelector
-          choices={choices}
-          selectedId={null}
-          onSelect={() => {}}
-          onSubmit={onSubmit}
-        />,
-      );
-
-      fireEvent.click(screen.getByRole("button", { name: "Submit" }));
-      expect(onSubmit).not.toHaveBeenCalled();
     });
   });
 
@@ -180,21 +106,13 @@ describe("ChoiceSelector", () => {
     test("choice buttons have left-aligned text (TC-9)", () => {
       render(<ChoiceSelector choices={choices} selectedId={null} onSelect={() => {}} />);
       const buttons = screen.getAllByRole("button");
-      // Only choice buttons have text-left (not the Submit/Next Button component)
-      const choiceButtons = buttons.filter((btn) =>
-        btn.getAttribute("class")?.includes("border-zinc-200"),
-      );
-      choiceButtons.forEach((btn) => expect(btn).toHaveClass("text-left"));
+      buttons.forEach((btn) => expect(btn).toHaveClass("text-left"));
     });
 
     test("choice buttons have padding", () => {
       render(<ChoiceSelector choices={choices} selectedId={null} onSelect={() => {}} />);
       const buttons = screen.getAllByRole("button");
-      // Only choice buttons have p-3 (not the Submit/Next Button component)
-      const choiceButtons = buttons.filter((btn) =>
-        btn.getAttribute("class")?.includes("border-zinc-200"),
-      );
-      choiceButtons.forEach((btn) => expect(btn).toHaveClass("p-3"));
+      buttons.forEach((btn) => expect(btn).toHaveClass("p-3"));
     });
 
     test("letter label has circular styling", () => {

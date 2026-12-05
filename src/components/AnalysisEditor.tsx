@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
 const MAX_CHARS = 500;
@@ -10,14 +9,12 @@ interface AnalysisEditorProps {
   prompt: string;
   value: string;
   onChange: (text: string) => void;
-  onSubmit?: () => void;
 }
 
 export function AnalysisEditor({
   prompt,
   value,
   onChange,
-  onSubmit,
 }: AnalysisEditorProps): React.JSX.Element {
   const [focused, setFocused] = useState(false);
   const handleChange = useCallback(
@@ -48,16 +45,6 @@ export function AnalysisEditor({
         >
           {value.length} / {MAX_CHARS}
         </span>
-        {onSubmit && (
-          <Button
-            onClick={onSubmit}
-            disabled={!value.trim()}
-            variant="default"
-            className="min-w-16 bg-blue-600 text-white hover:bg-blue-700"
-          >
-            Next
-          </Button>
-        )}
       </div>
     </div>
   );
