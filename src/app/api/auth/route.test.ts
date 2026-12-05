@@ -68,7 +68,7 @@ describe("cookie signing", () => {
     expect(parts.length).toBe(2);
     expect(parts[0]).toBe(token);
     // base64 signature contains A-Za-z0-9+/=
-    expect(parts[1]).toMatch(/^[A-Za-z0-9+\/=]+$/);
+    expect(parts[1]).toMatch(/^[A-Za-z0-9+/=]+$/);
   });
 
   test("signCookieValue signature is verifiable with the same secret", async () => {

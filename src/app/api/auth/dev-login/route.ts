@@ -2,8 +2,8 @@ import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { authSession, authUser } from "@/drizzle/schema";
-import { db } from "@/lib/db";
 import { signCookieValue } from "@/lib/cookie-signing";
+import { db } from "@/lib/db";
 
 // Dev-only: bypass email, set session cookie directly.
 // Usage: GET /api/auth/dev-login?email=user@example.com

@@ -100,19 +100,25 @@ describe("ChoiceSelector", () => {
     test("choice buttons have rounded corners", () => {
       render(<ChoiceSelector choices={choices} selectedId={null} onSelect={() => {}} />);
       const buttons = screen.getAllByRole("button");
-      buttons.forEach((btn) => expect(btn).toHaveClass("rounded-lg"));
+      for (const btn of buttons) {
+        expect(btn).toHaveClass("rounded-lg");
+      }
     });
 
     test("choice buttons have left-aligned text (TC-9)", () => {
       render(<ChoiceSelector choices={choices} selectedId={null} onSelect={() => {}} />);
       const buttons = screen.getAllByRole("button");
-      buttons.forEach((btn) => expect(btn).toHaveClass("text-left"));
+      for (const btn of buttons) {
+        expect(btn).toHaveClass("text-left");
+      }
     });
 
     test("choice buttons have padding", () => {
       render(<ChoiceSelector choices={choices} selectedId={null} onSelect={() => {}} />);
       const buttons = screen.getAllByRole("button");
-      buttons.forEach((btn) => expect(btn).toHaveClass("p-3"));
+      for (const btn of buttons) {
+        expect(btn).toHaveClass("p-3");
+      }
     });
 
     test("letter label has circular styling", () => {
@@ -124,7 +130,9 @@ describe("ChoiceSelector", () => {
     test("text size is small on choices (TC-9)", () => {
       render(<ChoiceSelector choices={choices} selectedId={null} onSelect={() => {}} />);
       const buttons = screen.getAllByRole("button");
-      buttons.forEach((btn) => expect(btn).toHaveClass("text-sm"));
+      for (const btn of buttons) {
+        expect(btn).toHaveClass("text-sm");
+      }
     });
 
     test("selected option has checkmark symbol (✓) (TC-9)", () => {
