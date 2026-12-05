@@ -1,0 +1,63 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+interface SessionData {
+  session: {
+    token: string;
+    userId: string;
+    expiresAt: string;
+  } | null;
+  user: {
+    id: string;
+    name: string;
+    email: string;
+  } | null;
+}
+
+export function DashboardContent() {
+  const [session, setSession] = useState<SessionData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/auth/get-session")
+      .then((r) => r.json())
+      .then((data) => {
+        setSession(data);
+        setLoading(false);
+      })
+      .catch(() => {
+        setSession(null);
+        setLoading(false);
+      });
+  }, []);
+
+  if (loading) {
+    return <p className="text-zinc-500">Loading...</p>;
+  }
+
+  if (!session?.user) {
+    return (
+      <div className="flex flex-col items-center gap-4 text-center">
+        <p className="text-base text-zinc-600 dark:text-zinc-400">Sign in to view your progress</p>
+        <a
+          href="/login"
+          className="inline-flex h-12 items-center justify-center rounded-lg bg-zinc-900 px-4 text-sm font-medium text-zinc-50 hover:bg-zinc-900/90 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-50/90"
+        >
+          Sign in
+        </a>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <h1 className="text-xl font-bold text-black dark:text-zinc-50">
+        Welcome, {session.user.name}
+      </h1>
+      <p className="text-base text-zinc-600 dark:text-zinc-400">
+        No progress yet. Play a challenge to get started.
+      </p>
+    </div>
+  );
+}
