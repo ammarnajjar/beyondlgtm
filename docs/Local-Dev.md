@@ -147,7 +147,51 @@ That's it. Two processes. The database is a file on disk. No other services need
 | `db:push` | `drizzle-kit push` | Apply schema to local database |
 | `db:generate` | `drizzle-kit generate` | Generate migration files |
 | `db:seed` | `bun scripts/seed.ts` | Insert initial data (course, challenges, packs) |
-| `preview` | `open preview-scenario.html` | Open scenario preview in browser |
+| `preview` | `open preview-scenario.html` | Deprecated — use `/dev/preview` in browser instead |
+
+## Scenario Preview (Dev Only)
+
+`/dev/preview` — paste any scenario JSON and render the challenge UI instantly. No file saves, no rebuilds.
+
+This is the fastest feedback loop for scenario authoring. Build the UI against real JSON, not mock data.
+
+### How to Use
+
+1. Start dev server: `next dev`
+2. Open `http://localhost:3000/dev/preview`
+3. Paste JSON into the left panel
+4. Click **"Render Scenario"**
+
+The right panel shows the rendered challenge with evidence cards, choice buttons, and analysis textarea.
+
+### What It Supports
+
+All scenario JSON fields:
+- Steps with `technical`, `architectural`, and `human` layers
+- Evidence items: `metric`, `log`, `alert`, `deployment`, `chart`, `note`
+- Choices with `id`, `text`, `expected_score`
+- Analysis prompts and AI evaluation rubrics
+- Severity levels: `info`, `warning`, `critical` (color-coded)
+
+### Sample JSON
+
+The page ships with a sample scenario. Use it as a template or start fresh.
+
+### Dev-Only
+
+This page is in the `dev/` directory (not a route group), so the URL prefix `/dev/` makes the purpose explicit. It is included in production builds but marked with `robots: noindex, nofollow` metadata. To remove the preview page entirely, delete `src/app/dev/`.
+
+### Type Definitions
+
+Scenario JSON is validated against TypeScript interfaces in `src/lib/scenario-types.ts`:
+
+- `Scenario` — top-level document (title, category, difficulty, course, level, steps)
+- `Step` — single step (layer, title, evidence, choices, ai_evaluation)
+- `EvidenceItem` — metric, log, alert, etc.
+- `Choice` — selectable option with optional scoring
+- `AIEvaluation` — rubric, system prompt, temperature
+
+---
 
 ## Seed Data
 
