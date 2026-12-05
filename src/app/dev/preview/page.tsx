@@ -181,10 +181,6 @@ function StepRenderer({ step }: { step: Step }) {
 }
 
 export default function DevPreviewPage() {
-  if (process.env.NODE_ENV !== "development") {
-    return null;
-  }
-
   const [jsonInput, setJsonInput] = useState(JSON.stringify(SAMPLE_JSON, null, 2));
   const [scenario, setScenario] = useState<Scenario | null>(null);
   const [error, setError] = useState<string | null>(null);

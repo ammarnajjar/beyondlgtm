@@ -14,6 +14,10 @@ export const metadata: Metadata = {
 };
 
 export default function DevRootLayout({ children }: React.PropsWithChildren) {
+  if (process.env.NODE_ENV !== "development") {
+    return null;
+  }
+
   return (
     <html lang="en" className={inter.className}>
       <body className="min-h-screen flex flex-col bg-zinc-50 dark:bg-black">{children}</body>
