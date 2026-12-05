@@ -4,20 +4,20 @@ import type { EvidenceItem } from "@/lib/scenario-types";
 
 type Severity = "critical" | "warning" | "info";
 
-const severityConfig: Record<Severity, { border: string; bg: string; text: string }> = {
+const severityConfig: Record<Severity, { bar: string; bg: string; text: string }> = {
   critical: {
+    bar: "bg-red-500",
     bg: "bg-red-50 dark:bg-red-950/30",
-    border: "border-red-500",
     text: "text-red-700 dark:text-red-400",
   },
   warning: {
+    bar: "bg-amber-500",
     bg: "bg-amber-50 dark:bg-amber-950/30",
-    border: "border-amber-500",
     text: "text-amber-700 dark:text-amber-400",
   },
   info: {
+    bar: "bg-zinc-400",
     bg: "bg-zinc-50 dark:bg-zinc-800/50",
-    border: "border-zinc-400",
     text: "text-zinc-600 dark:text-zinc-400",
   },
 };
@@ -56,7 +56,7 @@ function formatContent(content: string): React.ReactNode {
 function Badge({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wider ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${className}`}
     >
       {children}
     </span>
@@ -77,7 +77,7 @@ export function EvidencePanel({ evidence }: { evidence: EvidenceItem[] }): React
             className={`overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700`}
           >
             {/* Top accent bar */}
-            <div className={`h-1.5 w-full ${config.border}`} />
+            <div className={`h-2 w-full ${config.bar}`} />
 
             {/* Card body with severity background */}
             <div className={config.bg}>

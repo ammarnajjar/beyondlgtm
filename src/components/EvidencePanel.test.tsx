@@ -86,13 +86,13 @@ describe("EvidencePanel", () => {
 
     test("critical card has red accent bar (TC-6)", () => {
       render(<EvidencePanel evidence={[{ ...baseItem, severity: "critical" }]} />);
-      const accentBars = document.querySelectorAll("[class*='border-red-500']");
+      const accentBars = document.querySelectorAll("[class*='bg-red-500']");
       expect(accentBars.length).toBeGreaterThan(0);
     });
 
     test("warning card has amber accent bar (TC-6)", () => {
       render(<EvidencePanel evidence={[{ ...baseItem, severity: "warning" }]} />);
-      const accentBars = document.querySelectorAll("[class*='border-amber-500']");
+      const accentBars = document.querySelectorAll("[class*='bg-amber-500']");
       expect(accentBars.length).toBeGreaterThan(0);
     });
   });
@@ -171,13 +171,13 @@ describe("EvidencePanel", () => {
   describe("Dark mode", () => {
     test("critical card has colored accent bar (TC-25)", () => {
       render(<EvidencePanel evidence={[{ ...baseItem, severity: "critical" }]} />);
-      const accentBar = document.querySelector("[class*='border-red-500']");
+      const accentBar = document.querySelector("[class*='bg-red-500']");
       expect(accentBar).toBeInTheDocument();
     });
 
     test("warning card has colored accent bar (TC-25)", () => {
       render(<EvidencePanel evidence={[{ ...baseItem, severity: "warning" }]} />);
-      const accentBar = document.querySelector("[class*='border-amber-500']");
+      const accentBar = document.querySelector("[class*='bg-amber-500']");
       expect(accentBar).toBeInTheDocument();
     });
 
