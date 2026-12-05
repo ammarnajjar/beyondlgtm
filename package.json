@@ -4,7 +4,7 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "build": "bun scripts/validate-scenarios.ts && next build",
+    "build": "bun scripts/validate-scenarios.ts && opennextjs-cloudflare build",
     "dev": "bun scripts/seed-scenarios.ts; next dev",
     "start": "next start",
     "lint": "biome check .",
