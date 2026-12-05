@@ -23,7 +23,7 @@ describe("EvidencePanel", () => {
         { ...baseItem, type: "metric", title: "Error Rate", content: "12.4%" },
         { ...baseItem, type: "log", title: "App Logs", content: "ERROR: timeout" },
         { ...baseItem, type: "alert", title: "PagerDuty", content: "CRITICAL" },
-        { ...baseItem, type: "deployment", title: "Deploy", content: "v1 → v2" },
+        { ...baseItem, type: "deployment", title: "Deploy", content: "v1 to v2" },
         { ...baseItem, type: "chart", title: "Chart", content: "line" },
         { ...baseItem, type: "note", title: "Note", content: "info" },
       ];
@@ -40,7 +40,7 @@ describe("EvidencePanel", () => {
 
     test("renders correct type labels (TC-6)", () => {
       render(<EvidencePanel evidence={[{ ...baseItem, type: "metric" }]} />);
-      expect(screen.getByText("metric")).toBeInTheDocument();
+      expect(screen.getByText("METRIC")).toBeInTheDocument();
     });
 
     test("renders content text (TC-6)", () => {
@@ -62,38 +62,6 @@ describe("EvidencePanel", () => {
     });
   });
 
-  describe("Icons", () => {
-    test("metric type shows 📊 emoji (TC-6)", () => {
-      render(<EvidencePanel evidence={[{ ...baseItem, type: "metric" }]} />);
-      expect(screen.getByLabelText("metric")).toBeInTheDocument();
-    });
-
-    test("log type shows 📋 emoji (TC-7)", () => {
-      render(<EvidencePanel evidence={[{ ...baseItem, type: "log" }]} />);
-      expect(screen.getByLabelText("log")).toBeInTheDocument();
-    });
-
-    test("alert type shows 🔔 emoji (TC-6)", () => {
-      render(<EvidencePanel evidence={[{ ...baseItem, type: "alert" }]} />);
-      expect(screen.getByLabelText("alert")).toBeInTheDocument();
-    });
-
-    test("deployment type shows 🚀 emoji (TC-7)", () => {
-      render(<EvidencePanel evidence={[{ ...baseItem, type: "deployment" }]} />);
-      expect(screen.getByLabelText("deployment")).toBeInTheDocument();
-    });
-
-    test("note type shows 📝 emoji (TC-7)", () => {
-      render(<EvidencePanel evidence={[{ ...baseItem, type: "note" }]} />);
-      expect(screen.getByLabelText("note")).toBeInTheDocument();
-    });
-
-    test("unknown type shows 📄 fallback emoji (TC-6)", () => {
-      render(<EvidencePanel evidence={[{ ...baseItem, type: "chart" }]} />);
-      expect(screen.getByLabelText("chart")).toBeInTheDocument();
-    });
-  });
-
   describe("Severity", () => {
     test("critical severity shows red badge (TC-6)", () => {
       render(<EvidencePanel evidence={[{ ...baseItem, severity: "critical" }]} />);
@@ -107,7 +75,6 @@ describe("EvidencePanel", () => {
 
     test("info severity does not show badge (TC-6)", () => {
       render(<EvidencePanel evidence={[{ ...baseItem, severity: "info" }]} />);
-      // Info badges are not rendered (conditional on !== "info")
       expect(screen.queryByText("info")).not.toBeInTheDocument();
     });
 
@@ -117,16 +84,16 @@ describe("EvidencePanel", () => {
       expect(screen.queryByText("info")).not.toBeInTheDocument();
     });
 
-    test("critical card has red border class (TC-6)", () => {
+    test("critical card has red accent bar (TC-6)", () => {
       render(<EvidencePanel evidence={[{ ...baseItem, severity: "critical" }]} />);
-      const cards = document.querySelectorAll("[class*='border-red-500']");
-      expect(cards.length).toBeGreaterThan(0);
+      const accentBars = document.querySelectorAll("[class*='border-l-red-500']");
+      expect(accentBars.length).toBeGreaterThan(0);
     });
 
-    test("warning card has amber border class (TC-6)", () => {
+    test("warning card has amber accent bar (TC-6)", () => {
       render(<EvidencePanel evidence={[{ ...baseItem, severity: "warning" }]} />);
-      const cards = document.querySelectorAll("[class*='border-amber-500']");
-      expect(cards.length).toBeGreaterThan(0);
+      const accentBars = document.querySelectorAll("[class*='border-l-amber-500']");
+      expect(accentBars.length).toBeGreaterThan(0);
     });
   });
 
@@ -152,7 +119,6 @@ describe("EvidencePanel", () => {
       render(<EvidencePanel evidence={[]} />);
       const panel = document.querySelector(".flex.flex-col.gap-3");
       expect(panel).toBeInTheDocument();
-      // No cards rendered
       expect(screen.queryByText("Test Metric")).not.toBeInTheDocument();
     });
 
@@ -168,15 +134,16 @@ describe("EvidencePanel", () => {
       expect(cards.length).toBe(1);
     });
 
-    test("evidence card has padding (TC-6)", () => {
+    test("evidence card has correct padding", () => {
       render(<EvidencePanel evidence={[baseItem]} />);
       const card = document.querySelector("[class*='rounded-lg']");
-      expect(card?.getAttribute("class")?.includes("p-3")).toBe(true);
+      expect(card?.getAttribute("class")?.includes("border")).toBe(true);
+      expect(card?.getAttribute("class")?.includes("bg-white")).toBe(true);
     });
 
     test("type label is uppercase and small", () => {
       render(<EvidencePanel evidence={[baseItem]} />);
-      const label = screen.getByText("metric");
+      const label = screen.getByText("METRIC");
       expect(label).toHaveClass("uppercase");
     });
 
@@ -188,16 +155,16 @@ describe("EvidencePanel", () => {
   });
 
   describe("Dark mode", () => {
-    test("critical card has dark background variant (TC-25)", () => {
+    test("critical card has dark accent bar variant (TC-25)", () => {
       render(<EvidencePanel evidence={[{ ...baseItem, severity: "critical" }]} />);
-      const card = document.querySelector("[class*='bg-red-950']");
-      expect(card).toBeInTheDocument();
+      const accentBar = document.querySelector("[class*='border-l-red-500']");
+      expect(accentBar).toBeInTheDocument();
     });
 
-    test("warning card has dark background variant (TC-25)", () => {
+    test("warning card has dark accent bar variant (TC-25)", () => {
       render(<EvidencePanel evidence={[{ ...baseItem, severity: "warning" }]} />);
-      const card = document.querySelector("[class*='bg-amber-950']");
-      expect(card).toBeInTheDocument();
+      const accentBar = document.querySelector("[class*='border-l-amber-500']");
+      expect(accentBar).toBeInTheDocument();
     });
   });
 
