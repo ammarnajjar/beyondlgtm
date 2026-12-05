@@ -81,15 +81,19 @@ export function EvidencePanel({ evidence }: { evidence: EvidenceItem[] }): React
 
             {/* Card body with severity background */}
             <div className={config.bg}>
-              {/* Header - grid for consistent badge placement */}
-              <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2 px-3 pt-3 pb-1">
-                <span className={`text-xs font-bold uppercase tracking-wider ${config.text}`}>
-                  {typeLabel}
-                </span>
-                <span className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate">
-                  {item.title}
-                </span>
-                <div className="flex items-center justify-end gap-2">
+              {/* Header - type label left, badges/timestamp always right */}
+              <div className="flex items-center justify-between px-3 pt-3 pb-1">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span
+                    className={`text-xs font-bold uppercase tracking-wider shrink-0 ${config.text}`}
+                  >
+                    {typeLabel}
+                  </span>
+                  <span className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                    {item.title}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
                   {item.severity && item.severity !== "info" && (
                     <Badge className={config.text}>{item.severity}</Badge>
                   )}
