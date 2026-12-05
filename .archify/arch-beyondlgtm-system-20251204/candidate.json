@@ -1,0 +1,209 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "BeyondLGTM System Architecture",
+    "output": "docs/diagrams/beyondlgtm-system.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "users",
+      "type": "external",
+      "label": "Users",
+      "sublabel": "Browser / Mobile",
+      "explanation": "Practicing engineers playing free challenges or using paid packs. Mobile-first, 15 hrs/week solo-founder product."
+    },
+    {
+      "id": "cloudflare-pages",
+      "type": "cloud",
+      "label": "Cloudflare Pages",
+      "sublabel": "Next.js 16 · Edge SSR",
+      "explanation": "Full-stack Next.js 16 with Server Components. Renders static pages zero-JS, hydrates only ChallengeRunner and dashboard."
+    },
+    {
+      "id": "challenge-runner",
+      "type": "backend",
+      "label": "ChallengeRunner",
+      "sublabel": "Client component · TanStack Query",
+      "explanation": "The only interactive client component. Manages step flow, evidence display, choice selection, and analysis input."
+    },
+    {
+      "id": "auth",
+      "type": "backend",
+      "label": "Auth (Better Auth)",
+      "sublabel": "Magic links via Resend",
+      "explanation": "Self-hosted auth, zero cost. HTTP-only cookies, 15-min TTL, single-use. Configured via auth.ts."
+    },
+    {
+      "id": "stripe",
+      "type": "external",
+      "label": "Stripe",
+      "sublabel": "Managed Payments",
+      "explanation": "Merchant of Record. Hosted checkout redirect. HMAC-SHA256 webhook verifies payments and unlocks packs."
+    },
+    {
+      "id": "turso",
+      "type": "database",
+      "label": "Turso",
+      "sublabel": "LibSQL · 8 tables",
+      "explanation": "SQLite-compatible edge database. Drizzle ORM push for migrations. Covers users, sessions, progress, courses, challenges, packs, user_packs, email_list."
+    },
+    {
+      "id": "cloudflare-workers",
+      "type": "cloud",
+      "label": "Cloudflare Workers",
+      "sublabel": "AI evaluation endpoint",
+      "explanation": "Separate from Pages (30s timeout vs 10s Pages limit). Adapter pattern: local/openrouter/deepinfra. Temperature 0.3."
+    },
+    {
+      "id": "sentry",
+      "type": "external",
+      "label": "Sentry",
+      "sublabel": "@sentry/nextjs · Error tracking",
+      "explanation": "Captures 500s with stack traces, frontend JS crashes, p95 route latency, Worker eval failures. Free up to 5k errors/mo."
+    },
+    {
+      "id": "github-actions",
+      "type": "cloud",
+      "label": "GitHub Actions",
+      "sublabel": "CI + auto-deploy",
+      "explanation": "Single workflow: validate scenarios (Zod), lint (Biome), test (Vitest), build. Auto-deploys Pages and Workers on push to main."
+    }
+  ],
+  "connections": [
+    {
+      "id": "users-to-pages",
+      "from": "users",
+      "to": "cloudflare-pages",
+      "label": "HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "id": "pages-to-runner",
+      "from": "cloudflare-pages",
+      "to": "challenge-runner",
+      "label": "hydrate"
+    },
+    {
+      "id": "pages-to-auth",
+      "from": "cloudflare-pages",
+      "to": "auth",
+      "label": "Server Action · magic link"
+    },
+    {
+      "id": "pages-to-turso",
+      "from": "cloudflare-pages",
+      "to": "turso",
+      "label": "Drizzle · SQL"
+    },
+    {
+      "id": "pages-to-workers",
+      "from": "cloudflare-pages",
+      "to": "cloudflare-workers",
+      "label": "fetch · AI eval"
+    },
+    {
+      "id": "workers-to-turso",
+      "from": "cloudflare-workers",
+      "to": "turso",
+      "label": "Drizzle · SQL"
+    },
+    {
+      "id": "pages-to-stripe",
+      "from": "cloudflare-pages",
+      "to": "stripe",
+      "label": "redirect · checkout",
+      "variant": "dashed"
+    },
+    {
+      "id": "stripe-to-pages",
+      "from": "stripe",
+      "to": "cloudflare-pages",
+      "label": "webhook · HMAC-SHA256",
+      "variant": "dashed"
+    },
+    {
+      "id": "pages-to-sentry",
+      "from": "cloudflare-pages",
+      "to": "sentry",
+      "label": "error + perf events",
+      "variant": "dashed"
+    },
+    {
+      "id": "workers-to-sentry",
+      "from": "cloudflare-workers",
+      "to": "sentry",
+      "label": "error events",
+      "variant": "dashed"
+    },
+    {
+      "id": "github-to-pages",
+      "from": "github-actions",
+      "to": "cloudflare-pages",
+      "label": "auto-deploy"
+    },
+    {
+      "id": "github-to-workers",
+      "from": "github-actions",
+      "to": "cloudflare-workers",
+      "label": "wrangler deploy"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Cloudflare",
+      "wraps": ["cloudflare-pages", "challenge-runner", "cloudflare-workers"]
+    },
+    {
+      "kind": "region",
+      "label": "Persistence",
+      "wraps": ["turso"]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Frontend",
+      "items": [
+        "Next.js 16 Server Components for static pages (zero JS)",
+        "ChallengeRunner is the only client component (step flow, TanStack Query)",
+        "Mobile-first: 2-col metric grid on mobile, single-column flow"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Backend",
+      "items": [
+        "Better Auth + Resend magic links, HTTP-only cookies",
+        "Cloudflare Workers for AI eval (30s timeout, adapter pattern)",
+        "Three environments: local (qwen2.5), testing (openrouter:free), prod (deepinfra V4.1 Flash)"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Payments & Auth",
+      "items": [
+        "Stripe Managed Payments: hosted checkout, Merchant of Record",
+        "HMAC-SHA256 webhook verifies payments, unlocks 90-day packs",
+        "No subscription model — one-time passes only"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Monitoring & CI",
+      "items": [
+        "Sentry: 500s, JS crashes, p95 latency, eval failures (free up to 5k/mo)",
+        "Cloudflare Analytics: pageviews, geos, referrer (free)",
+        "Single GitHub Actions workflow: validate → lint → test → deploy"
+      ]
+    }
+  ]
+}

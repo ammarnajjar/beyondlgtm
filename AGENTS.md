@@ -31,7 +31,7 @@ Visitor plays free challenge → AI evaluates free-text answer → signs up → 
   3. **Human** - leadership, stakeholder communication, team dynamics
 - Content is authored by the founder, committed to git as JSON files, deployed as-is
 - No admin UI. No visual editor. JSON on disk = admin system.
-- ~22-30 hours to author one scenario
+- ~22-25 hours to author one scenario
 
 ### Challenge JSON Structure
 
@@ -173,7 +173,7 @@ Break-even: 13 pack sales/month (at ~€265 fixed costs).
 
 | Constraint | Value |
 |---|---|
-| Capacity | 15 hrs/week (~175h dev budget for MVP) |
+| Capacity | 15 hrs/week (~166h dev budget for MVP) |
 | Budget | Max €300/mo run rate (target: under €10/mo) |
 | Team | Solo founder. No ops experience. |
 | Mobile | **Mobile-first. Hard requirement.** |
@@ -236,14 +236,41 @@ If AI evaluation fails (timeout, rate limit, malformed JSON):
 
 ## Agent Guidelines
 
-1. **Reference docs/ first** - Architecture-20261203.md, Evaluation-20261201.md contain all decisions
+1. **Reference docs/ first** - P0 workflow (docs/WORKFLOW.md), Master Plan (docs/P0/002-Master-Plan.md), Architecture (docs/Architecture-20261203.md), Tech Stack (docs/Tech-Stack-20261204.md)
 2. **Mobile-first in all UI changes** - this is non-negotiable
 3. **One-time passes, not subscriptions** - pricing model is locked for v1
 4. **JSON content is the admin system** - edit scenarios/ files directly
 5. **Keep it simple** - solo founder, 15hrs/week. No over-engineering.
 6. **AI is a side concern** - not the core product. Auth and challenge runner are higher priority.
 7. **When in doubt, ask** - this doc captures deliberate decisions. If a choice conflicts with it, flag it.
+8. **NEVER use em dashes (—)** - Use proper punctuation: periods, semicolons, commas, or parentheses. Rewrite the sentence if needed.
+
+## Tooling Convention
+
+- **Search files:** use `fd` (not `find`)
+- **Search text/regex:** use `rg` (not `grep`)
+- **Linter:** Biome only (not ESLint)
+- **Tests:** `bun run test` (Vitest)
+- **Build:** `bun run build`
 
 ## Formatting Rules
 
-- **No em dashes (—) anywhere.** Use dash (single hyphen + space) or restructure the sentence.
+- **NEVER use em dashes (—).** Use proper punctuation: periods, semicolons, commas, or parentheses. Rewrite if needed.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

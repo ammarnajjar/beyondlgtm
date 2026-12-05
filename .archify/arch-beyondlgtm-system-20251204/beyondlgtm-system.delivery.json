@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "7c947982-f564-4b18-8654-875ccb9ec453",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/anajjar/code/beyondlgtm/.archify/arch-beyondlgtm-system-20251204/candidate.json",
+  "output": "/Users/anajjar/code/beyondlgtm/.archify/arch-beyondlgtm-system-20251204/beyondlgtm-system.html",
+  "specification": {
+    "sha256": "94bc91da2823ed1e0d8f0b01cefa8ec4324da5b311e20a1231e7bb227e112970",
+    "bytes": 6143
+  },
+  "artifact": {
+    "sha256": "ec26257fa8823f218df533b49aa782decd0883de2d46391f198baeac24f01527",
+    "bytes": 950584
+  }
+}

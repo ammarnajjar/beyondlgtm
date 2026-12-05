@@ -1,0 +1,179 @@
+{
+  "title": "The Production Regression",
+  "category": "incident_response",
+  "difficulty": "senior",
+  "course": "incident_response_fundamentals",
+  "level": 1,
+  "steps": [
+    {
+      "step_number": 1,
+      "layer": "technical",
+      "title": "Identify the symptoms",
+      "evidence": [
+        {
+          "type": "metric",
+          "title": "Error Rate (5xx)",
+          "content": "Current: 12.4%\nBaseline: 0.3%\nThreshold: 5%",
+          "severity": "critical"
+        },
+        {
+          "type": "metric",
+          "title": "P99 Latency",
+          "content": "Current: 2,840ms\nBaseline: 180ms\nThreshold: 1,000ms",
+          "severity": "critical"
+        },
+        {
+          "type": "log",
+          "title": "Application Logs",
+          "content": "[2026-12-05T08:14:22Z] ERROR: Database connection timeout after 5000ms\n[2026-12-05T08:14:23Z] ERROR: Failed to execute query: pool exhausted\n[2026-12-05T08:14:24Z] WARN: Retry attempt 2/3 for /api/orders\n[2026-12-05T08:14:25Z] ERROR: Database connection timeout after 5000ms\n[2026-12-05T08:14:26Z] ERROR: Circuit breaker OPEN for database service",
+          "severity": "critical"
+        },
+        {
+          "type": "log",
+          "title": "Health Check Failures",
+          "content": "[2026-12-05T08:14:30Z] Health check FAILED: database connection refused\n[2026-12-05T08:14:35Z] Health check FAILED: database connection refused\n[2026-12-05T08:14:40Z] Health check FAILED: database connection refused",
+          "severity": "warning"
+        },
+        {
+          "type": "alert",
+          "title": "PagerDuty Alert",
+          "content": "CRITICAL: Error rate exceeds 5% for 5 minutes. P99 latency exceeds 1000ms. Multiple health check failures detected.",
+          "timestamp": "2026-12-05T08:15:00Z",
+          "severity": "critical"
+        }
+      ],
+      "choices": [
+        {
+          "id": "a",
+          "text": "Check recent deployment history to identify what changed",
+          "expected_score": 10
+        },
+        {
+          "id": "b",
+          "text": "Restart all application servers immediately",
+          "expected_score": 2
+        },
+        {
+          "id": "c",
+          "text": "Scale up the database instances to handle load",
+          "expected_score": 3
+        }
+      ],
+      "analysis_prompt": "Based on the evidence, describe your initial assessment of what is happening. What symptoms stand out?",
+      "ai_evaluation": {
+        "rubric": [
+          { "criterion": "Identifies database-related symptoms", "weight": 3 },
+          { "criterion": "Notes the connection pool or timeout indicators", "weight": 3 },
+          { "criterion": "Mentions the correlation with deployment timing", "weight": 2 },
+          { "criterion": "Avoids jumping to conclusions without evidence", "weight": 2 }
+        ],
+        "system_prompt": "You are a senior incident response coach evaluating an engineer's initial symptom assessment.",
+        "temperature": 0.3
+      }
+    },
+    {
+      "step_number": 2,
+      "layer": "architectural",
+      "title": "Root cause analysis",
+      "evidence": [
+        {
+          "type": "deployment",
+          "title": "Recent Deployment",
+          "content": "Deployed: v2.14.3 → v2.15.0\nDeployed by: ci-deploy-bot\nAt: 2026-12-05T08:05:00Z\nDuration: 42s",
+          "severity": "info"
+        },
+        {
+          "type": "log",
+          "title": "Connection Pool Config",
+          "content": "pool.max: 20\npool.min: 2\npool.acquire_timeout: 5000ms\npool.idle_timeout: 300000ms\nCurrent active connections: 20/20 (100%)",
+          "severity": "critical"
+        },
+        {
+          "type": "metric",
+          "title": "Connection Pool Stats (Last 30min)",
+          "content": "Total acquisitions: 45,230\nTimeouts: 12,847 (28.4%)\nIdle connections: 0\nWaiting requests: 156",
+          "severity": "critical"
+        },
+        {
+          "type": "log",
+          "title": "Query Performance Changes",
+          "content": "[v2.14.3] avg_query_time: 12ms (baseline)\n[v2.15.0] avg_query_time: 340ms (28x increase)\n[changed] /api/orders query: added nested JOIN on orders.items\n[changed] /api/products query: removed index usage hint",
+          "severity": "warning"
+        },
+        {
+          "type": "note",
+          "title": "Dependency Graph",
+          "content": "api-server → database (connection pool)\n  ├── /api/orders (JOIN on items table)\n  ├── /api/products (no index on category)\n  └── /api/health (checks DB connectivity)",
+          "severity": "info"
+        }
+      ],
+      "choices": [
+        {
+          "id": "a",
+          "text": "Connection pool exhaustion caused by slow queries introduced in v2.15.0",
+          "expected_score": 10
+        },
+        {
+          "id": "b",
+          "text": "DNS resolution failure causing intermittent connection drops",
+          "expected_score": 2
+        },
+        {
+          "id": "c",
+          "text": "Memory leak in the application causing resource starvation",
+          "expected_score": 3
+        }
+      ],
+      "analysis_prompt": "What do you believe is the root cause? Connect the evidence from the deployment history, query performance, and connection pool stats.",
+      "ai_evaluation": {
+        "rubric": [
+          { "criterion": "Correctly identifies connection pool exhaustion", "weight": 3 },
+          { "criterion": "Links slow queries from new deployment to pool saturation", "weight": 3 },
+          { "criterion": "Notes the 28x query time increase as trigger", "weight": 2 },
+          { "criterion": "Explains the cascading effect (slow queries → pool full → timeouts)", "weight": 2 }
+        ],
+        "system_prompt": "You are a senior incident response coach evaluating an engineer's root cause analysis.",
+        "temperature": 0.3
+      }
+    },
+    {
+      "step_number": 3,
+      "layer": "human",
+      "title": "Communicate the incident",
+      "evidence": [
+        {
+          "type": "note",
+          "title": "Stakeholders to notify",
+          "content": "1. Engineering VP: needs severity and ETA for recovery\n2. Customer Support lead: needs customer-facing language\n3. On-call SRE: needs technical mitigation steps\n4. Product owner: needs impact assessment on orders and conversions",
+          "severity": "warning"
+        },
+        {
+          "type": "metric",
+          "title": "Business Impact",
+          "content": "Orders affected: ~340 in last 10 minutes\nRevenue at risk: ~$18,000\nCustomer-facing error rate: 12.4%\nSupport tickets opened: 23 (and counting)",
+          "severity": "critical"
+        },
+        {
+          "type": "alert",
+          "title": "Internal Slack Channel",
+          "content": "#incidents:\n@channel Production incident: error spike since 08:05 UTC. Investigating. Updates every 15 min.",
+          "timestamp": "2026-12-05T08:20:00Z",
+          "severity": "info"
+        }
+      ],
+      "analysis_prompt": "Draft a brief incident update for the Engineering VP. Include: severity assessment, what you know so far, what you are doing next, and expected timeline for the next update. Keep it under 100 words.",
+      "ai_evaluation": {
+        "rubric": [
+          { "criterion": "Clear severity assessment", "weight": 2 },
+          { "criterion": "States known facts without speculation", "weight": 2 },
+          { "criterion": "Describes next actions", "weight": 2 },
+          { "criterion": "Provides update cadence/timeline", "weight": 2 },
+          { "criterion": "Concise (under 100 words)", "weight": 1 },
+          { "criterion": "Professional, calm tone", "weight": 1 }
+        ],
+        "system_prompt": "You are a senior incident response coach evaluating an engineer's incident communication to executive leadership.",
+        "temperature": 0.3
+      }
+    }
+  ]
+}

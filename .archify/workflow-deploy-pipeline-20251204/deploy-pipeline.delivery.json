@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "e3b913cb-8e43-4097-9e0d-9ebb03c92be4",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/Users/anajjar/code/beyondlgtm/.archify/workflow-deploy-pipeline-20251204/candidate.json",
+  "output": "/Users/anajjar/code/beyondlgtm/.archify/workflow-deploy-pipeline-20251204/deploy-pipeline.html",
+  "specification": {
+    "sha256": "60c90071761454065e74b03ce8c62a492916e9f154089a27fee29b3752469146",
+    "bytes": 3272
+  },
+  "artifact": {
+    "sha256": "4e143dd65d61fba75966fbf29f732f7ad6daf2972d5a3902eb8134a8a0138600",
+    "bytes": 945568
+  }
+}

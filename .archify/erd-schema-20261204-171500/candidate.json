@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "BeyondLGTM Database Schema",
+    "subtitle": "Drizzle ORM — 8 tables, additive-only policy",
+    "locale": "en",
+    "output": "docs/diagrams/beyondlgtm-schema.html",
+    "quality_profile": "standard"
+  },
+  "layout": { "mode": "grid", "gapX": 80, "gapY": 52 },
+  "entities": [
+    {
+      "id": "users",
+      "label": "users",
+      "sublabel": "identity",
+      "row": 0,
+      "col": 1,
+      "emphasis": true,
+      "attributes": [
+        { "name": "id", "type": "integer", "key": "pk" },
+        { "name": "email", "type": "text", "key": "uk" },
+        { "name": "created_at", "type": "datetime" },
+        { "name": "is_marketing_consent", "type": "boolean" }
+      ]
+    },
+    {
+      "id": "courses",
+      "label": "courses",
+      "sublabel": "content",
+      "row": 0,
+      "col": 4,
+      "attributes": [
+        { "name": "id", "type": "integer", "key": "pk" },
+        { "name": "slug", "type": "text", "key": "uk" },
+        { "name": "title", "type": "text" },
+        { "name": "description", "type": "text" },
+        { "name": "sort_order", "type": "integer" },
+        { "name": "is_free", "type": "boolean" }
+      ]
+    },
+    {
+      "id": "user_sessions",
+      "label": "user_sessions",
+      "sublabel": "challenge attempt",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        { "name": "id", "type": "integer", "key": "pk" },
+        { "name": "user_id", "type": "integer", "key": "fk", "references": "users.id" },
+        { "name": "challenge_id", "type": "integer", "key": "fk", "references": "challenges.id" },
+        { "name": "started_at", "type": "datetime" },
+        { "name": "completed_at", "type": "datetime" },
+        { "name": "total_score", "type": "integer" },
+        { "name": "steps_completed", "type": "integer" }
+      ]
+    },
+    {
+      "id": "challenges",
+      "label": "challenges",
+      "sublabel": "scenario content",
+      "row": 1,
+      "col": 4,
+      "attributes": [
+        { "name": "id", "type": "integer", "key": "pk" },
+        { "name": "slug", "type": "text", "key": "uk" },
+        { "name": "title", "type": "text" },
+        { "name": "category", "type": "text" },
+        { "name": "difficulty", "type": "text" },
+        { "name": "course_id", "type": "integer", "key": "fk", "references": "courses.id" },
+        { "name": "level_number", "type": "integer" },
+        { "name": "json_content", "type": "text" },
+        { "name": "created_at", "type": "datetime" }
+      ]
+    },
+    {
+      "id": "user_step_responses",
+      "label": "user_step_responses",
+      "sublabel": "per-step answer",
+      "row": 2,
+      "col": 1,
+      "attributes": [
+        { "name": "id", "type": "integer", "key": "pk" },
+        { "name": "session_id", "type": "integer", "key": "fk", "references": "user_sessions.id" },
+        { "name": "step_number", "type": "integer" },
+        { "name": "choice_id", "type": "text" },
+        { "name": "analysis_text", "type": "text" },
+        { "name": "ai_score", "type": "integer" },
+        { "name": "ai_feedback", "type": "text" },
+        { "name": "created_at", "type": "datetime" }
+      ]
+    },
+    {
+      "id": "user_progress",
+      "label": "user_progress",
+      "sublabel": "completion tracking",
+      "row": 2,
+      "col": 4,
+      "attributes": [
+        { "name": "user_id", "type": "integer", "key": ["pk", "fk"], "references": "users.id" },
+        { "name": "challenge_id", "type": "integer", "key": ["pk", "fk"], "references": "challenges.id" },
+        { "name": "completed", "type": "boolean" },
+        { "name": "unlocked", "type": "boolean" },
+        { "name": "score", "type": "integer" },
+        { "name": "completed_at", "type": "datetime" }
+      ]
+    },
+    {
+      "id": "packs",
+      "label": "packs",
+      "sublabel": "commerce",
+      "row": 0,
+      "col": 7,
+      "attributes": [
+        { "name": "id", "type": "integer", "key": "pk" },
+        { "name": "slug", "type": "text", "key": "uk" },
+        { "name": "title", "type": "text" },
+        { "name": "price", "type": "integer" },
+        { "name": "stripe_mp_product_id", "type": "text" },
+        { "name": "courses_included", "type": "text" },
+        { "name": "created_at", "type": "datetime" }
+      ]
+    },
+    {
+      "id": "user_packs",
+      "label": "user_packs",
+      "sublabel": "purchase",
+      "row": 1,
+      "col": 7,
+      "attributes": [
+        { "name": "id", "type": "integer", "key": "pk" },
+        { "name": "user_id", "type": "integer", "key": "fk", "references": "users.id" },
+        { "name": "pack_id", "type": "integer", "key": "fk", "references": "packs.id" },
+        { "name": "purchased_at", "type": "datetime" },
+        { "name": "expires_at", "type": "datetime" },
+        { "name": "created_at", "type": "datetime" }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "sessions_users",
+      "from": "user_sessions",
+      "to": "users",
+      "label": "belongs to",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "responses_sessions",
+      "from": "user_step_responses",
+      "to": "user_sessions",
+      "label": "records",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "sessions_challenges",
+      "from": "user_sessions",
+      "to": "challenges",
+      "label": "attempts",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "fromOptional": true
+    },
+    {
+      "id": "challenges_courses",
+      "from": "challenges",
+      "to": "courses",
+      "label": "part of",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "progress_users",
+      "from": "user_progress",
+      "to": "users",
+      "label": "belongs to",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "identifying": true
+    },
+    {
+      "id": "progress_challenges",
+      "from": "user_progress",
+      "to": "challenges",
+      "label": "tracks",
+      "fromCardinality": "many",
+      "toCardinality": "one",
+      "identifying": true
+    },
+    {
+      "id": "packs_users",
+      "from": "user_packs",
+      "to": "users",
+      "label": "purchased by",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    },
+    {
+      "id": "packs_packs",
+      "from": "user_packs",
+      "to": "packs",
+      "label": "is",
+      "fromCardinality": "many",
+      "toCardinality": "one"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Schema overview",
+      "items": [
+        "8 tables: identity, content, commerce, and tracking layers.",
+        "Additive-only policy: no NOT NULL without default, no drops, no renames.",
+        "user_progress uses a composite primary key (user_id + challenge_id).",
+        "email_list removed — no FK, duplicate of users.email.",
+        "is_marketing_consent added to users for GDPR compliance."
+      ]
+    }
+  ]
+}

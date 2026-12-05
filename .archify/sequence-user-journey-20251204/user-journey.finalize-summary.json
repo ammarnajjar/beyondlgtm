@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "sequence",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/anajjar/code/beyondlgtm/.archify/sequence-user-journey-20251204/candidate.json",
+    "sha256": "e3f01bc018eec2e90ea83fa459c94fe40e38a520f5075c307f90af96ea2ac706",
+    "bytes": 4624
+  },
+  "artifact": {
+    "path": "/Users/anajjar/code/beyondlgtm/.archify/sequence-user-journey-20251204/user-journey.html",
+    "sha256": "bbc0600217ac47a5e762990de842abfd502c1af210a742f77f259873bf883101",
+    "bytes": 946820
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/anajjar/code/beyondlgtm/.archify/sequence-user-journey-20251204/user-journey.finalize.json",
+    "summaryReceipt": "/Users/anajjar/code/beyondlgtm/.archify/sequence-user-journey-20251204/user-journey.finalize-summary.json",
+    "browserCheckReceipt": "/Users/anajjar/code/beyondlgtm/.archify/sequence-user-journey-20251204/user-journey.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.4",
+    "availableVersion": "3.3.4",
+    "releaseNotes": null,
+    "checkedAt": "2026-12-04T08:57:25.004Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 2524,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

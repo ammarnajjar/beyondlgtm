@@ -9,7 +9,7 @@ sources: [Evaluation-20261201.md, user decisions, web research, architecture cha
 > Single-source architecture for a solo-founder, bootstrapped product. Every decision justified by comparing alternatives against real requirements. No technology from prior docs is assumed correct.
 
 
-[architecture diagram](./beyondlgtm-architecture.html)
+[architecture diagram](./diagrams/beyondlgtm-system.html)
 
 ---
 
@@ -17,11 +17,11 @@ sources: [Evaluation-20261201.md, user decisions, web research, architecture cha
 
 | Constraint | Value |
 |---|---|
-| Capacity | 15hrs/week, ~175h dev budget for MVP |
+| Capacity | 15hrs/week, ~166h dev budget for MVP |
 | Budget | EUR 300/mo max run rate (target: under EUR 10/mo) |
 | Team | Solo founder. No ops experience. |
 | Core loop | Visitor plays challenge → AI evaluates free-text → user signs up → buys pack |
-| Content model | JSON-defined challenges with Zod validation, 22-30h to author per scenario |
+| Content model | JSON-defined challenges with Zod validation, 22-25h to author per scenario |
 | Auth model | Email magic links (no passwords). Non-authenticated first challenge allowed. |
 | Payment model | One-time packs (EUR 29 / EUR 49). 90-day access window. Global customers. |
 | AI role | Server-side evaluation of free-text answers. Rubric-based. Requires consistent JSON output. |
@@ -52,6 +52,34 @@ Next.js on Cloudflare Pages gives:
 6. Unlimited requests, no per-user billing spikes at scale.
 
 **Benefit:** Pages shares Cloudflare's network with Workers (AI endpoint) and Analytics (single provider for the entire stack).
+
+### next.config.ts Configuration
+
+Minimal config. Next.js 16 with Bun:
+
+```typescript
+// next.config.ts
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "beyondlgtm.com",
+      },
+    ],
+  },
+  reactStrictMode: true,
+};
+
+export default nextConfig;
+```
+
+**Fields:**
+- `images.remotePatterns` - allows OG image CDN (if using dynamic OG in v2+). Static OG image doesn't need this.
+- `reactStrictMode` - default `true` in Next.js 16. No change needed.
+- `serverExternalPackages` - not needed. No external packages require edge bundling.
 
 ---
 
@@ -195,6 +223,87 @@ Guest sessions don't need a server library. Store progress in localStorage on th
 
 **Verdict: Drizzle is the right choice.** `drizzle-kit` for zero-SQL migrations, native Better Auth adapter, 7KB bundle for edge, and a query API that reads like SQL with TypeScript safety. For a solo founder with 15hrs/week, the migration tooling saves 2-3h compared to wiring it manually.
 
+### Schema Change Policy
+
+`drizzle-kit push` applies schema changes directly to Turso. There are no migration files, no rollback SQL, and no versioned migrations. This means a schema change is **irreversible** in the database layer. There is no "undo."
+
+For BeyondLGTM, rollback is not needed if schema changes follow one rule: **be backwards-compatible.**
+
+**The failure scenario:**
+
+```
+Step 1:  git push → CI → `drizzle-kit push` → adds column `user_id` on Turso
+Step 2:  bug in code, revert to previous commit on Cloudflare dashboard
+Step 3:  old code reads from Turso, but Turso has the new column
+```
+
+Two failure modes:
+
+1. **Writing:** old code inserts without the new column. Fails if the column is `NOT NULL`.
+2. **Reading:** old code does `SELECT *` and accesses columns by position. New column shifts everything. Possible with raw SQL or if you're not careful.
+
+**The guarantee: all schema changes must be backwards-compatible.**
+
+| Change | Compatible? | Reason |
+|---|---|---|
+| Add column, nullable | **Yes** | Old code ignores it, inserts work |
+| Add table | **Yes** | Old code never queries it |
+| Add index | **Yes** | No schema change visible to queries |
+| Add column, NOT NULL | No | Old code inserts fail |
+| Change column type | No | Old code expects old type |
+| Drop column | No | Old code inserts/selects fail |
+| Rename column | No | Treated as drop+add by Drizzle |
+
+**Implementation rules:**
+
+1. **Add columns nullable.** Enforce `NOT NULL` only after you are confident the old code version will not run.
+
+```typescript
+// Good: old code never breaks
+schema.users = pgTable('users', {
+  id: serial('id').primaryKey(),
+  email: text('email').notNull(),
+  created_at: timestamp('created_at').defaultNow(),
+  last_score: integer('last_score'),          // nullable
+  display_name: text('display_name'),         // nullable
+})
+```
+
+2. **Never drop columns.** Mark as unused in code (rename variable in TypeScript). Clean up after at least one full cycle.
+
+3. **Never change column types.** If you need a different type, add a new column, migrate data, deprecate the old one, then drop.
+
+4. **Use named columns in queries.** Avoid `SELECT *` to prevent position-based column access.
+
+```typescript
+// Safe: explicit column names
+db.select({ id: users.id, email: users.email }).from(users)
+
+// Risky: new columns in result set
+db.select().from(users)
+```
+
+5. **One schema change per commit.** Each change should be independently rollbackable. If a migration file exists, rollback becomes a `git revert` + `drizzle-kit push` rollback.
+
+**Gradual rollout for changes that need data transformation:**
+
+```
+Commit N:   ADD new_column (nullable)
+Commit N+1: ADD new_column (NOT NULL) + backfill default values
+Commit N+2: Update code to use new_column, remove old_column references
+Commit N+3: DROP old_column (after verifying old code is gone)
+```
+
+Three commits, each independently rollbackable. Old column stays around during the transition.
+
+**Why this works for BeyondLGTM:**
+- 8 flat tables, mostly inserts and selects
+- No batch jobs that transform existing data
+- No compliance requirements mandating point-in-time recovery
+- Customers at this stage are testing free challenges - if something goes wrong for a few hours, it affects a handful of users
+- `SENTRY_DSN` catches 500 errors immediately
+- Cloudflare Pages rollback button (one click) reverts code to the previous deploy
+
 ---
 
 ## 6. Payment Processor
@@ -244,7 +353,7 @@ All four models (DeepSeek, Luna, Haiku, Qwen) returned 8/8 valid JSON in the tou
 
 | Environment | Provider | Model | Rate limit | Purpose |
 |---|---|---|---|---|
-| **Local dev** | Local model server | Any local model | None (localhost) | Prompt engineering, JSON parsing validation, rubric iteration |
+| **Local dev** | `localhost:8000` | Any local model | None | Prompt engineering, JSON parsing validation, rubric iteration |
 | **Testing** | OpenRouter free tier | `:free` models | 50 req/day (free), 1,000/day after $10 purchase | Prompt quality validation with better models than local |
 | **Production** | DeepInfra | DeepSeek V4.1 Flash | Per plan limits | Real user evaluations |
 
@@ -252,7 +361,7 @@ All four models (DeepSeek, Luna, Haiku, Qwen) returned 8/8 valid JSON in the tou
 - Calls an OpenAI-compatible endpoint on localhost
 - Zero cost, no API key
 - 5-10s response time vs 2-5s for cloud models
-- Model choice: `qwen2.5:14b` (best structured output, 8GB RAM), `llama3.3:8b` (fastest, 6GB RAM)
+- Port: `localhost:8000`
 - **Limitation:** Local models are weaker at complex rubrics. Validate scoring quality, not just JSON parsing, against OpenRouter or DeepInfra.
 
 **Testing (`AI_PROVIDER=openrouter`):**
@@ -298,7 +407,7 @@ export async function evaluate(
 ```
 # .env.local - local dev
 AI_PROVIDER=local
-LOCAL_BASE_URL=http://localhost:11434/v1  # or your local model server URL
+LOCAL_BASE_URL=http://localhost:8000/v1  # local OpenAI-compatible endpoint
 
 # .env.test - OpenRouter free tier
 AI_PROVIDER=openrouter
@@ -352,7 +461,7 @@ For MVP (magic link emails + purchase confirmations), volume will be <1,000 emai
 | Setup time | ~10 minutes | 30-60 minutes | 20-30 minutes | 10+ hours for same component count |
 | Mobile-first | Yes (small-*, md:*, lg:* breakpoints) | Yes | Yes | Manual |
 
-shadcn/ui is the default React component system in 2026. It ships 40+ accessible components built on Radix primitives and Tailwind CSS. Components are copied into the project. They are not installed as a dependency. This means zero zero upgrade conflicts and full source control.
+shadcn/ui is the default React component system in 2026. It ships 40+ accessible components built on Radix primitives and Tailwind CSS. Components are copied into the project. They are not installed as a dependency. This means zero upgrade conflicts and full source control.
 
 Specific benefits for this project:
 - **Cloudflare Pages compatible**: no Node.js dependencies, pure React + Tailwind, works on edge runtime
@@ -364,7 +473,13 @@ Specific benefits for this project:
 
 **Stack evolution (2026):** shadcn/ui now supports Tailwind CSS v4, React 19, Next.js 16, and MCP integration for AI coding agents. The component registry expanded with chart components (Recharts-based).
 
-**Migration path:** If the project shifts away from Tailwind, shadcn components can be adapted. This is unlikely unlikely. shadcn/ui is the ecosystem standard, not a framework lock-in.
+**Migration path:** If the project shifts away from Tailwind, shadcn components can be adapted. This is unlikely. shadcn/ui is the ecosystem standard, not a framework lock-in.
+
+### Dark/Light Mode
+
+Decision: **System preference only at launch.** Respects the user's OS `prefers-color-scheme` setting. No toggle, no localStorage persistence. Dark mode is the default on shadcn/ui with Tailwind v4 - it just works. Adding a toggle is 2-3 hours of work but the UX gain is marginal for a practice tool used in short sessions.
+
+**v2+:** Consider user toggle with localStorage if analytics show users manually changing their system theme frequently.
 
 ---
 
@@ -594,11 +709,444 @@ The JSON defines structure, evidence, choices, and AI evaluation criteria. Valid
 - `system_prompt` is per-step, allowing different evaluation personas.
 - `weight` fields guide the AI to weight criteria proportionally.
 - `expected_score` is for deterministic fallback if AI evaluation fails.
-- **Zod validation at load time**: every challenge file is validated against a schema. Missing fields, wrong types, or invalid enum values produce a clear error at deploy time instead of a cryptic runtime crash.
+
+### Build-Time Scenario Validation
+
+Scenario JSON is validated at **build time**, not runtime. The build step runs a schema validator against every file in `scenarios/`. If any file is invalid, the build fails with a clear, file-specific error message.
+
+```
+scenarios/*.json
+  ↓
+validate-scenarios.ts (runs during `next build`)
+  ↓
+Zod schema validation on every file
+  ↓
+✓ all valid → build continues
+✗ invalid → console.error(file: line, reason) + process.exit(1) → build exits with error
+```
+
+**Why build-time instead of runtime?**
+
+| Factor | Build-time | Runtime |
+|---|---|---|
+| Failures detected | During development, before deploy | When a user hits a broken endpoint |
+| Error message | File-specific, line-precise, shows exactly what's wrong | Generic 500 error, user sees nothing |
+| CI/CD safety | Fails the pipeline, blocks bad content from reaching users | Bad content ships, then breaks |
+| DX | Immediate feedback, can iterate in preview HTML before committing | Debugging a production crash |
+
+**Implementation:**
+
+```typescript
+// scripts/validate-scenarios.ts
+import { z } from "zod";
+import { readFileSync, readdirSync, existsSync } from "fs";
+import { join } from "path";
+
+const StepSchema = z.object({
+  step_number: z.number().int().min(1),
+  layer: z.enum(["technical", "architectural", "human"]),
+  title: z.string().min(1),
+  evidence: z.array(z.any()).min(1),
+  choices: z.array(z.object({
+    id: z.string().length(1),
+    text: z.string().min(1),
+    expected_score: z.number().min(0).max(10),
+  })).min(2).max(5),
+  ai_evaluation: z.object({
+    rubric: z.array(z.object({
+      criterion: z.string().min(1),
+      description: z.string().min(1),
+      weight: z.number().int().min(1).max(5),
+    })).min(1),
+    system_prompt: z.string().min(1),
+    temperature: z.number().default(0.3),
+  }),
+});
+
+const ChallengeSchema = z.object({
+  title: z.string().min(1),
+  category: z.string().min(1),
+  difficulty: z.enum(["junior", "mid", "senior"]),
+  course: z.string().min(1),
+  level: z.number().int().min(1),
+  steps: z.array(StepSchema).min(1),
+});
+
+const scenariosDir = join(process.cwd(), "scenarios");
+const files = existsSync(scenariosDir)
+  ? readdirSync(scenariosDir).filter(f => f.endsWith(".json"))
+  : [];
+const errors: string[] = [];
+
+for (const file of files) {
+  const raw = readFileSync(join(scenariosDir, file), "utf-8");
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (e) {
+    errors.push(`${file}: invalid JSON - ${e.message}`);
+    continue;
+  }
+
+  const result = ChallengeSchema.safeParse(parsed);
+  if (!result.success) {
+    const issues = result.error.issues.map(i =>
+      `${i.path.join(".")}: ${i.message}`
+    ).join(", ");
+    errors.push(`${file}: ${issues}`);
+  }
+}
+
+if (errors.length > 0) {
+  console.error("\n=== Scenario Validation Failed ===\n");
+  errors.forEach(e => console.error(e));
+  console.error("\nFix the above and rebuild.\n");
+  process.exit(1);
+}
+
+console.log(`Validated ${files.length} scenario(s).`);
+```
+
+**Hook into Next.js build:**
+
+```json
+{
+  "scripts": {
+    "build": "bun scripts/validate-scenarios.ts && next build"
+  }
+}
+```
+
+**Validation errors produce output like:**
+
+```
+=== Scenario Validation Failed ===
+
+003-bad-scenario.json: steps[2].step_number: expected number, got string
+003-bad-scenario.json: steps[2].choices: array must contain at least 2 elements
+
+Fix the above and rebuild.
+```
+
+**Developer workflow:**
+
+1. Edit JSON in `scenarios/`
+2. Preview in `preview-scenario.html` (instant visual feedback)
+3. Commit JSON
+4. Push to trigger deploy → `next build` validates → succeeds or fails
+5. If failed, fix in editor, preview again, commit fix
+
+### Runtime Scenario Loading
+
+Scenarios are served via **cached server-side read**. Since content is authored on disk and not user-generated, the server reads the JSON once at module load time, caches it in memory, and serves from cache. A rebuild triggers a re-read.
+
+```typescript
+// lib/json.ts - reads scenarios from disk
+import { readFileSync } from "fs";
+import { join } from "path";
+
+// Module-level cache - reads once, serves forever
+const _cache: Record<string, unknown> = {};
+
+export function loadScenario(slug: string): unknown {
+  if (slug in _cache) return _cache[slug];
+  const raw = readFileSync(
+    join(process.cwd(), "scenarios", `${slug}.json`),
+    "utf-8"
+  );
+  const parsed = JSON.parse(raw);
+  _cache[slug] = parsed;
+  return parsed;
+}
+```
+
+**Why cached server-side read?**
+- Static import limits dynamic routing (can't import by slug at runtime)
+- Reading on every request adds I/O overhead with no freshness benefit
+- Cached read gives O(1) serve time, zero I/O after initial load
+- Rebuild triggers re-read automatically (module reload)
+
+### OG Image / Social Sharing
+
+Decision: **Static OG image at launch.** One `public/og-image.png` file. Simple, zero dependencies, zero runtime cost. Dynamic per-challenge OG images use `@vercel/og` or `satori` in v2+.
 
 ---
 
-## 13. AI Evaluation Architecture
+## 13. Linting
+
+Biome replaces ESLint + Prettier with one tool. Rust-based, zero config, fastest option.
+
+```bash
+bun add -d biome
+```
+
+A `biome.json` is created. Add a script to `package.json`:
+
+```json
+{
+  "scripts": {
+    "lint": "biome check .",
+    "lint:fix": "biome check --write ."
+  }
+}
+```
+
+The CI step runs `bun lint` (Biome) and `bun test` (Vitest). Local workflow: `bun run lint:fix` to auto-fix what can be fixed.
+
+```yaml
+# .github/workflows/ci.yml (simplified)
+name: CI
+on: [push]
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v1
+      - run: bun install
+      - run: bun scripts/validate-scenarios.ts
+      - run: bun lint
+      - run: bun test
+```
+
+| Factor | Biome | ESLint + Prettier |
+|---|---|---|
+| Setup | One install, zero config | 10+ config files, 5+ plugins |
+| Speed | ~100ms | ~1-3s |
+| Lint | Native | Via config |
+| Format | Built in | Needs Prettier |
+| Dependencies | One package | 15+ packages |
+
+---
+
+## 14. Testing Strategy
+
+### Unit and Integration - Vitest
+
+Vitest runs natively in Bun. Zero config for Next.js 16. Works with `@testing-library/react` for component assertions.
+
+```bash
+bun add -d vitest @testing-library/react @testing-library/jest-dom jsdom
+```
+
+### End-to-End - Playwright
+
+Gold standard for browser automation. Tests real user flows: sign up, play challenges, purchase packs. Runs in Chromium, Firefox, WebKit.
+
+```bash
+bun add -d @playwright/test
+```
+
+### What to Test
+
+Solo founder, 15 hrs/week. Only test what breaks the product if it's wrong.
+
+**Scenario schema validation (Vitest)**
+
+Validates that every scenario file matches the required structure. Fast, deterministic.
+
+```typescript
+// tests/scenario-validation.test.ts
+import { describe, it, expect } from "vitest";
+import { ChallengeSchema } from "@/lib/scenarios";
+
+describe("ChallengeSchema", () => {
+  it("rejects missing required fields", () => {
+    const result = ChallengeSchema.safeParse({});
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts valid challenge structure", () => {
+    const result = ChallengeSchema.safeParse(validScenario);
+    expect(result.success).toBe(true);
+  });
+});
+```
+
+**Pack access logic (Vitest)**
+
+```typescript
+// tests/pack-access.test.ts
+describe("hasActivePack", () => {
+  it("returns true in development", () => { /* stub */ });
+  it("queries user_packs in production", () => { /* verify DB query */ });
+});
+```
+
+**Challenge runner E2E (Playwright)**
+
+```typescript
+// tests/e2e/challenge-flow.spec.ts
+import { test, expect } from "@playwright/test";
+
+test("guest can play free challenge", async ({ page }) => {
+  await page.goto("/challenge/production-regression");
+  await expect(page.locator("h1")).toContainText("Production Regression");
+  await page.getByRole("button", { name: "Check rollback safety" }).click();
+  await expect(page.locator("h2")).toContainText("Feedback");
+});
+
+test("pack required for advanced challenge", async ({ page }) => {
+  await page.goto("/challenge/advanced-scenario");
+  await expect(page.getByText("Purchase a pack")).toBeVisible();
+});
+```
+
+### Dev Workflow
+
+```bash
+# Run all Vitest tests (~2s)
+bun test
+
+# Run Playwright E2E tests (~10s)
+bunx playwright test
+
+# Run single test file
+bun test tests/scenario-validation.test.ts
+```
+
+### What NOT to Test
+
+- Individual shadcn/ui components (battle-tested, you're just composing them)
+- Edge cases with 99% probability (focus on paths that actually happen)
+- Visual styling (layout tested in Playwright viewport tests)
+
+### UI/UX Validation
+
+Functional tests check that features work. They do not check that the product feels good. UI/UX validation is a different category.
+
+| Method | When | Cost | Returns |
+|---|---|---|---|
+| **Static preview HTML** | Before coding, during authoring | Zero | Does the scenario render correctly? |
+| **Lighthouse** | After every UI milestone | Zero | Performance, accessibility, SEO scores |
+| **Self-guided usability walk-through** | After each component is built | ~30 min | Can you use it without thinking? |
+| **Colleague testing** | After first playable scenario | ~1 hr | Do 2-3 non-dev friends play through and give feedback |
+| **Landing page heatmap** | After landing page is live | ~$19/mo (Microsoft Clarity free) | Where do visitors click? Where do they bounce? |
+
+**The reality:** no automated tool can tell you whether a UI feels good. Lighthouse audits performance. Playwright confirms buttons are clickable. Neither answers "does this feel intuitive?" or "is the friction too high?"
+
+For the MVP, the practical loop is:
+
+1. Build the component
+2. Use it yourself three times (self-guided walk-through)
+3. If it feels awkward, iterate
+4. After the first scenario is playable, get 2-3 engineers to try it
+5. Watch them play without helping. Note where they hesitate
+
+That is your UX testing. Not tools. Observation.
+
+---
+
+## 15. Guest Session Schema
+
+Guest data stored in `localStorage` as JSON. Structure agreed between frontend and sync logic.
+
+```json
+{
+  "sessionId": "uuid-v4",
+  "currentChallenge": "production-regression",
+  "currentStep": 2,
+  "steps": {
+    "1": {
+      "choiceId": "A",
+      "analysisText": "The latency spike correlates with the deployment timestamp..."
+    },
+    "2": {
+      "choiceId": "D",
+      "analysisText": "The missing migration caused the connection pool to..."
+    }
+  },
+  "startedAt": "2026-12-03T10:30:00Z"
+}
+```
+
+**Key fields:**
+- `sessionId` - generated on first visit, persists across refreshes
+- `currentChallenge` - slug of the challenge being played
+- `currentStep` - step number (0 means no steps completed yet)
+- `steps` - keyed by step number, stores choice + analysis per completed step
+- `startedAt` - ISO 8601 timestamp of session creation
+
+**Sync behavior:** On sign-up or sign-in, Server Action reads this localStorage data, inserts into `user_sessions` and `user_step_responses`, then clears localStorage.
+
+---
+
+## 16. Seed Data Strategy
+
+Initial database data is inserted via a Drizzle seed script. No SQL files, no manual dashboard entries.
+
+```typescript
+// scripts/seed.ts
+import { drizzle } from "drizzle-orm/better-sqlite3";
+import * as schema from "../drizzle/schema";
+import Database from "better-sqlite3";
+
+const db = drizzle(new Database("turso.db"), { schema });
+
+db.insert(schema.courses).values({
+  slug: "fundamentals",
+  title: "Fundamentals",
+  description: "Core engineering judgment scenarios.",
+  sortOrder: 1,
+});
+
+db.insert(schema.challenges).values([
+  { slug: "production-regression", title: "The Production Regression", category: "incident_response", difficulty: "senior", courseId: 1, levelNumber: 1 },
+  { slug: "flawed-pr", title: "The Flawed PR", category: "code-review", difficulty: "mid", courseId: 1, levelNumber: 2 },
+]);
+
+db.insert(schema.packs).values([
+  { slug: "incident-response", title: "Incident Response Pack", price: 2900, coursesIncluded: JSON.stringify(["fundamentals"]) },
+  { slug: "full-access", title: "Full Access Pack", price: 4900, coursesIncluded: JSON.stringify(["fundamentals"]) },
+]);
+
+console.log("Seeded initial data.");
+```
+
+**Run:** `bun scripts/seed.ts` (local) or include in CI for staging environments.
+
+**Why Drizzle seed over SQL file?** Same TypeScript type safety as the schema. Easier to maintain alongside schema changes. One tool instead of two.
+
+---
+
+## 17. Monitoring & Observability
+
+### Tool: Sentry (`@sentry/nextjs`)
+
+Error tracking and performance monitoring. Catches 500 errors, frontend JS crashes, slow routes, and AI evaluation failures. Free tier: 5k errors/month, which is more than enough for the first 10k+ users.
+
+**Setup:**
+```bash
+bun add @sentry/nextjs
+npx @sentry/wizard@latest -i nextjs
+```
+The wizard configures the DSN, creates `sentry.client.config.ts`, `sentry.server.config.ts`, and `sentry.edge-config.ts`.
+
+**What Sentry captures:**
+- Unhandled 500 errors in Server Actions and API routes (with full stack trace)
+- Frontend JS errors, rejected fetch promises, component crashes
+- Slowest routes (p95 latency per endpoint)
+- Cloudflare Worker evaluation failures (when the Worker is called from Next.js)
+
+**What Sentry does not capture:**
+- Turso query performance (Sentry won't see slow DB queries). Use Turso's built-in dashboard for that.
+- Cloudflare Analytics metrics (pageviews, geos, referrers). Keep both: Sentry for errors/latency, Cloudflare for traffic patterns.
+
+**Cost:** $0 up to 5k errors/month. After that, Team plan is $25/mo. At 10k DAU you'll likely still be under the free tier unless something is actively breaking.
+
+**Config:** One env var needed: `SENTRY_DSN`. Add to `.env.local` and `.env.production`.
+
+### Monitoring Decision
+
+**Why not just Cloudflare Analytics?** Cloudflare Analytics is excellent for visitor-level data (pageviews, geos, referrers, basic error rates). But it doesn't show you which route is slow, what the 500 error body was, or where the frontend JS crashed. Sentry fills that gap.
+
+**Why not OpenTelemetry?** Overkill for a solo founder MVP. Sentry gives you 80% of what you need with 20% of the effort. Add OpenTelemetry later if you need custom traces across Cloudflare Pages + Workers + Turso.
+
+**When to add:** Week 1-2, alongside CI and auth setup. It is a one-time configuration. `bun add`, paste DSN, deploy. Zero ongoing maintenance. If you don't add it in foundation, you'll be debugging 500 errors blind until you remember to add it later.
+
+---
+
+## 18. AI Evaluation Architecture
 
 ### Prompt construction
 
@@ -646,7 +1194,7 @@ Return JSON: {"score": 0-10, "feedback": "...", "rubric_breakdown": [{"criterion
 
 ---
 
-## 14. API Endpoints
+## 19. API Endpoints
 
 ### Auth (Next.js Server Actions)
 
@@ -668,44 +1216,88 @@ Return JSON: {"score": 0-10, "feedback": "...", "rubric_breakdown": [{"criterion
 
 | Flow | Description |
 |---|---|
-| Stripe Managed Payments sends `payment.succeeded` | API Route at `/api/webhook/stripe-mp` |
+| Stripe Managed Payments sends `payment.succeeded` | API Route at `/app/api/webhook/route.ts` |
 | Verify signature | HMAC-SHA256 verification |
-| Find/create user | By email in Turso |
+| **Idempotency guard** | Check `user_packs` for existing active pack. Skip if user already has access. Prevents duplicate packs on Stripe retries. |
+| Find user | By `client_reference_id` (user.id, from checkout URL) |
 | Match product to pack | `product_id` → local `pack` record |
 | Create user_pack | `expires_at = NOW() + 90 days` |
 | Send welcome email | Via Resend |
 
+### Guest Sync (Next.js Server Actions)
+
+| Flow | Platform |
+|---|---|
+| POST `/api/sync` | Server Action - reads localStorage data, inserts into Turso, clears localStorage |
+
 ---
 
-## 15. Frontend File Structure
+## 20. Frontend File Structure
 
 ```
 src/
+  ├── app/
+  │   ├── not-found.tsx                    # 404 (App Router convention)
+  │   ├── page.tsx                         # Landing page (static, zero JS)
+  │   ├── courses/page.tsx                 # Course catalog
+  │   ├── challenge/[slug]/page.tsx        # Challenge runner
+  │   ├── dashboard/page.tsx               # Progress (auth required)
+  │   ├── pricing/page.tsx                 # Pack listing
+  │   ├── login/page.tsx                   # Magic link form
+  │   ├── about/page.tsx                   # About page (static)
+  │   └── api/
+  │       ├── auth/[...all]                # Better Auth catch-all
+  │       ├── challenge/
+  │       │   ├── route.ts                 # Session CRUD (GET/POST)
+  │       │   └── submit/
+  │       │       └── route.ts             # Submit answer (POST)
+  │       ├── sync/route.ts                # Guest-to-auth sync (POST)
+  │       └── webhook/route.ts             # Stripe MP webhook (POST)
   ├── components/
-  │   ├── ChallengeRunner.tsx              # Main interactive component (client)
-  │   ├── EvidencePanel.tsx                # Renders evidence items
+  │   ├── ui/                              # shadcn/ui primitives
+  │   ├── ChallengeRunner.tsx              # Client component, TanStack Query
+  │   ├── EvidencePanel.tsx                # Metric cards, log bubbles
   │   ├── ChoiceSelector.tsx               # Multiple choice buttons
-  │   ├── AnalysisEditor.tsx               # Free-text textarea
-  │   ├── FeedbackDisplay.tsx              # AI score + feedback
+  │   ├── AnalysisEditor.tsx               # Free-text input
+  │   ├── FeedbackDisplay.tsx              # Score + AI feedback
   │   ├── CourseGrid.tsx                   # Course listing + progress
   │   ├── PackCard.tsx                     # Pack purchase card
-  │   └── MagicLinkForm.tsx                # Email input → submit magic link
-  ├── layouts/
-  │   ├── Base.tsx                         # <html>, <head>, nav, footer
-  │   └── Challenge.tsx                    # Full-screen, no nav (immersive)
-  ├── app/
-  │   ├── page.tsx                         # Landing page (marketing)
-  │   ├── courses/page.tsx                 # Course catalog
-  │   ├── challenge/[slug]/page.tsx        # Challenge page
-  │   ├── dashboard/page.tsx               # User dashboard (auth required)
-  │   ├── packs/page.tsx                   # Pack listing + checkout links
-  │   └── login/page.tsx                   # Magic link form
-  └── lib/
-      ├── evaluate.ts                      # AI evaluation handler, provider dispatch
-      ├── auth.ts                          # Better Auth configuration
-      ├── db.ts                            # Drizzle/Turso helper functions
-      └── json.ts                          # JSON parser/loader with Zod validation
+  │   ├── MagicLinkForm.tsx                # Email input
+  │   ├── DashboardProgress.tsx            # Progress bar + level grid
+  │   └── PaywallModal.tsx                 # Post-free-challenge CTA
+  ├── (auth)/
+  │   └── layout.tsx                       # Shared auth layout: Navbar + main wrapper
+  └── challenge/
+      └── [slug]/
+          └── layout.tsx                   # Challenge layout: immersive, no nav (W3#13)
+  ├── lib/
+  │   ├── auth.ts                          # Better Auth config
+  │   ├── db.ts                            # Drizzle/Turso helpers
+  │   ├── json.ts                          # JSON loader + Zod validation
+  │   ├── evaluate.ts                      # AI evaluation, provider dispatch
+  │   ├── guest.ts                         # Guest session localStorage logic
+  │   ├── packs.ts                         # Pack access checks
+  │   └── stripe.ts                        # Stripe MP client
+  ├── scenarios/
+  │   ├── 001-production-regression.json
+  │   └── 002-flawed-pr.json
+  ├── drizzle/
+  │   └── schema.ts                        # Drizzle table definitions
+   ├── tests/
+   │   ├── scenario-validation.test.ts      # Vitest: schema checks
+   │   └── e2e/                             # Playwright: user flows
+   ├── scripts/
+   │   ├── validate-scenarios.ts            # Build-time Zod validation
+   │   └── seed.ts                          # DB seed (courses, challenges, packs)
+  └── public/
+      └── og-image.png                     # Open Graph image for social sharing
 ```
+
+Root-level:
+- `preview-scenario.html` - Scenario authoring tool
+- `.wrangler.jsonc` - Workers config (nodejs_compat, compatibility_date, bindings)
+- `.github/workflows/ci.yml` - CI pipeline
+- `.env.local.example` - Env var definitions
 
 ### Hydration strategy
 
@@ -719,12 +1311,13 @@ src/
 
 ---
 
-## 16. Worker API Structure
+## 21. Worker API Structure
 
 ```
 src/app/                          # Next.js App Router
   ├── api/auth/                   # Auth Server Actions
   ├── api/challenge/              # Challenge Server Actions
+  ├── api/sync/                   # Guest-to-auth sync
   ├── api/webhook/                # Stripe Managed Payments webhook handler
   └── ...                         # Other pages
 
@@ -732,40 +1325,46 @@ workers/                          # Cloudflare Worker (AI only)
   ├── index.ts                    # Entry point
   ├── evaluate.ts                 # AI evaluation handler
   └── lib/
-      ├── deepinfra.ts               # DeepInfra API client
-      ├── openrouter.ts              # OpenRouter API client (testing)
-      ├── local.ts                   # Local model server client
-      └── parse.ts                   # JSON response parser
+      ├── deepinfra.ts            # DeepInfra API client
+      ├── openrouter.ts           # OpenRouter API client (testing)
+      ├── local.ts                # Local model server client
+      └── parse.ts                # JSON response parser
 ```
 
 ---
 
-## 17. Deployment Pipeline
+## 22. Deployment Pipeline
+
+### Push to Main (Cloudflare Auto-Deploy)
 
 ```
 git push main
   ↓
-Cloudflare Pages ─── Next.js build + deploy
-  → Auto-deploy on push to main
+Cloudflare Pages auto-deploys
   → Server Components rendered on Cloudflare edge
-  ↓
-Cloudflare Workers ─── AI evaluation endpoint
-  → Auto-deploy on push to main (wrangler deploy)
+  → Workers bundled and deployed alongside Pages site
   ↓
 Turso ─── Database migrations
-  → Schema migrations via drizzle-kit
+  → drizzle-kit push runs in CI after validate + lint + test pass, only on main
 ```
 
-**Development workflow:**
-1. Edit JSON challenge file → commit.
-2. `drizzle-kit generate` → `drizzle-kit push` (Turso migrations).
-3. `wrangler dev` (local preview of Workers + Turso).
-4. `next dev` (local preview of frontend).
-5. `wrangler deploy` + `next build` (prod deployment).
+**Decision: Single CI workflow deploys both Pages and Workers.** The build CI validates scenarios, lints, tests, and builds. After a successful build, `wrangler deploy` runs as part of the same pipeline. This simplifies the developer workflow: one push triggers everything. The solo founder can also deploy manually with one command (`wrangler deploy`) at any time.
+
+**Key env vars in Pages/Workers settings:** `DATABASE_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `AI_PROVIDER`, `DEEPINFRA_API_TOKEN`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SENTRY_DSN`.
+
+**Key env vars in CI settings:** `DATABASE_URL` (for `drizzle-kit push`), `CLOUDFLARE_API_TOKEN` (for `wrangler deploy`).
+
+### Development Workflow
+
+1. Edit code or JSON → commit.
+2. `drizzle-kit push` (local schema changes).
+3. `next dev` (frontend preview).
+4. `wrangler dev` (optional, only needed if testing Worker locally).
+5. `git push main` (triggers CI → auto-deploy).
 
 ---
 
-## 18. Open Questions
+## 23. Open Questions
 
 ### Q1: Admin panel?
 **No admin UI.** JSON files edited locally, committed to git, deployed. Consider a CLI preview tool later (`npx beyondlgtm preview ./scenarios/001.json`) to verify JSON before deploying.
@@ -788,9 +1387,18 @@ Mobile-first is a hard requirement. All components use Tailwind's small-screen-f
 - **Checkout**: Stripe hosted page handles all form UX (PCI-compliant, mobile-optimized).
 - No tables anywhere. Everything is card, flex, or grid. This is a design decision, not architecture, but it constrains component selection: shadcn/ui components all support responsive variants via Tailwind utilities.
 
+### Q6: Localization (i18n)?
+**Decision: No localization at launch.** English-only for the entire MVP. Three reasons:
+
+1. **Content bottleneck is real** - 22-25h per scenario. Translating multiplies authoring time. Scenarios are language-dependent (wordplay, cultural context, team dynamics, corporate speak). A German or Spanish version is not a copy-paste.
+2. **Solo founder constraint** - 15hrs/week. Every hour spent on i18n infrastructure + translated content is an hour not spent on the core loop (play, evaluate, feedback, buy).
+3. **Market signal not there yet** - If nobody is buying in English, translating will not fix product-market fit. If a language segment needs this, you will get the signal from paying users before investing.
+
+**v2+:** Add a `isEnglishOnly` boolean per challenge. Zero upfront cost - no i18n library, no `NEXT_LOCALE` routing, no translation keys in components. When demand arrives, add Next.js i18n routing then.
+
 ---
 
-## 19. Security Considerations
+## 24. Security Considerations
 
 | Concern | Mitigation |
 |---|---|
@@ -805,20 +1413,20 @@ Mobile-first is a hard requirement. All components use Tailwind's small-screen-f
 
 ---
 
-## 20. Risks & Mitigations
+## 25. Risks & Mitigations
 
 | Risk | Probability | Impact | Mitigation |
 |---|---|---|---|
 | DeepSeek V4.1 Flash scoring accuracy varies | Medium | High | Temperature 0.3, strict system prompts, rubric-based scoring. Validate with 5-10 test cases. |
 | Stripe Managed Payments product category restrictions | Low | Medium | Paddle as backup (similar MoR, established). |
-| JSON content authoring bottleneck | High | High | Content is the binding constraint (22-30h per scenario). JSON format must be intuitive. |
+| JSON content authoring bottleneck | High | High | Content is the binding constraint (22-25h per scenario). JSON format must be intuitive. |
 | AI evaluation timeout | Low | Medium | 30s Workers paid plan timeout. Fallback scoring. |
 | Turso performance at scale | Low | Medium | Fine for MVP. Migration to PostgreSQL possible later. |
 | Magic link email delivery delays | Low | Low | Resend is reliable. Add "Link expired, request new one" flow. |
 
 ---
 
-## 21. Monthly Cost Summary
+## 26. Monthly Cost Summary
 
 | Service | Cost | Notes |
 |---|---|---|
@@ -847,18 +1455,14 @@ Even at 100k DAU, total cost is well under EUR 300/mo.
 
 ---
 
-## 22. Implementation Order
+## 27. Superseded by Master Plan
 
-1. **Week 1-2:** Project setup (Next.js 16, Cloudflare Pages, Drizzle, Turso, Tailwind + shadcn/ui). Author Scenario #1 JSON.
-2. **Week 3-4:** Auth (Better Auth + magic links). Guest sessions via localStorage. Dashboard shell.
-3. **Week 5:** Challenge runner UI (static render). Evidence panel, choice selector, analysis editor.
-4. **Week 6:** Cloudflare Workers AI endpoint. Integrate DeepSeek V4.1 Flash evaluation. Test with real scenarios.
-5. **Week 7:** Session persistence (save progress to Turso). Guest-to-auth sync.
-6. **Week 8-9:** Course/level progression. Dashboard with progress tracking.
-7. **Week 10-11:** Stripe Managed Payments integration (checkout + webhook). 90-day access window.
-8. **Week 12:** Author Scenario #2 JSON. Build second scenario.
-9. **Week 13-14:** Polish. Analytics. Launch.
+The implementation timeline in this document has been replaced by **docs/P0/002-Master-Plan.md**, which reconciles the 9-week compressed timeline from P0 Brainstorm with the detail level of this architecture reference. The Master Plan provides the authoritative 10-week plan with phase gates, environment variables, risk register, and decision log.
 
-**Total: ~225 hours (175h dev + 50h content) over 14 weeks at 15hrs/week.**
-
-**Key changes from previous plan:** Auth moves to Week 3-4 (faster with Better Auth). AI evaluation is Week 6 (Workers setup + integration). AI is the bottleneck, not auth. Content authoring happens in parallel with development.
+This Architecture document remains the source of truth for:
+- Data model (8 tables, Drizzle schema)
+- Challenge JSON format + Zod validation
+- AI provider adapter pattern
+- Testing strategy (Vitest + Playwright)
+- Guest session schema
+- Security considerations

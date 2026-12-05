@@ -1,0 +1,46 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "BeyondLGTM Deployment Pipeline",
+    "output": "docs/diagrams/deploy-pipeline.html",
+    "quality_profile": "showcase",
+    "animation": "trace"
+  },
+  "lanes": [
+    { "id": "dev", "label": "Developer" },
+    { "id": "ci", "label": "CI Pipeline" },
+    { "id": "deploy", "label": "Deploy Targets" },
+    { "id": "monitor", "label": "Monitoring" }
+  ],
+  "nodes": [
+    { "id": "developer", "lane": "dev", "col": 0, "type": "external", "label": "Developer", "sublabel": "Local machine", "icon": "person" },
+    { "id": "git-push", "lane": "dev", "col": 1, "type": "external", "label": "git push main", "icon": "flag" },
+    { "id": "ci-start", "lane": "ci", "col": 1, "type": "cloud", "label": "GitHub Actions", "sublabel": "CI triggered", "icon": "start" },
+    { "id": "validate", "lane": "ci", "col": 2, "type": "cloud", "label": "Zod validation", "sublabel": "All scenarios" },
+    { "id": "lint", "lane": "ci", "col": 3, "type": "cloud", "label": "Biome check", "sublabel": "Code style" },
+    { "id": "test", "lane": "ci", "col": 4, "type": "cloud", "label": "Vitest + Playwright", "sublabel": "Unit + E2E", "yOffset": 0 },
+    { "id": "build", "lane": "ci", "col": 4, "type": "cloud", "label": "Next.js build", "yOffset": 80 },
+    { "id": "deploy-pages", "lane": "deploy", "col": 5, "type": "cloud", "label": "Cloudflare Pages", "sublabel": "Next.js · Edge SSR", "yOffset": 0 },
+    { "id": "deploy-workers", "lane": "deploy", "col": 5, "type": "cloud", "label": "Cloudflare Workers", "sublabel": "wrangler deploy", "yOffset": 80 },
+    { "id": "turso-migrate", "lane": "deploy", "col": 5, "type": "database", "label": "Turso", "sublabel": "drizzle-kit push", "yOffset": 160 },
+    { "id": "sentry-report", "lane": "monitor", "col": 5, "type": "external", "label": "Sentry", "sublabel": "Error + perf events", "yOffset": 0 },
+    { "id": "cf-analytics", "lane": "monitor", "col": 5, "type": "external", "label": "Cloudflare Analytics", "sublabel": "Traffic + errors", "yOffset": 80 }
+  ],
+  "edges": [
+    { "from": "developer", "to": "git-push", "role": "main", "label": "push" },
+    { "from": "git-push", "to": "ci-start", "role": "main" },
+    { "from": "ci-start", "to": "validate", "role": "main", "label": "run" },
+    { "from": "validate", "to": "lint", "role": "main", "label": "pass" },
+    { "from": "lint", "to": "test", "role": "main", "label": "pass" },
+    { "from": "test", "to": "build", "role": "main", "label": "pass" },
+    { "from": "build", "to": "deploy-pages", "role": "main", "label": "deploy" },
+    { "from": "build", "to": "deploy-workers", "role": "main", "label": "deploy" },
+    { "from": "build", "to": "turso-migrate", "role": "main", "label": "migrate" },
+    { "from": "deploy-pages", "to": "sentry-report", "role": "branch", "label": "errors + perf" },
+    { "from": "deploy-workers", "to": "sentry-report", "role": "branch", "label": "errors" },
+    { "from": "turso-migrate", "to": "sentry-report", "role": "branch", "label": "errors" },
+    { "from": "deploy-pages", "to": "cf-analytics", "role": "branch", "label": "traffic" }
+  ],
+  "mainPath": ["developer", "git-push", "ci-start", "validate", "lint", "test", "build", "deploy-pages", "sentry-report"]
+}
