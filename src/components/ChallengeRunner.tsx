@@ -137,9 +137,9 @@ export function ChallengeRunner({ scenario }: ChallengeRunnerProps): React.JSX.E
       )}
 
       {/* Feedback for completed steps */}
-      {feedbacks[currentStep] && (
-        <FeedbackDisplay score={feedbacks[currentStep].score} text={feedbacks[currentStep].text} />
-      )}
+      {Object.entries(feedbacks).map(([stepIdx, fb]) => (
+        <FeedbackDisplay key={Number(stepIdx)} score={fb.score} text={fb.text} />
+      ))}
 
       {/* Navigation */}
       <div className="flex items-center justify-between border-t border-zinc-200 pt-4 dark:border-zinc-700">
