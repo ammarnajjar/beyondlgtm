@@ -7,6 +7,7 @@ Set up the local environment from scratch. No Docker, no cloud dependencies requ
 | Component | What | How |
 |---|---|---|
 | Frontend | Next.js server | `next dev` |
+| Auth | Magic link login | Better Auth, Resend (prod) or terminal log (dev) |
 | AI Evaluation | Local model on `localhost:8000` | Any OpenAI-compatible server |
 | Database | SQLite file on disk | Drizzle ORM, no server process |
 | Email | Logged to terminal | Mock (no Resend needed) |
@@ -89,6 +90,7 @@ LOCAL_BASE_URL=http://localhost:8000/v1
 # DEEPINFRA_API_KEY=df-...
 
 # Auth
+BETTER_AUTH_URL=http://localhost:3000
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 BETTER_AUTH_SECRET=change-me-please
 
@@ -113,6 +115,7 @@ DEV_STUB_PACKS=true
 | `OPENROUTER_API_KEY` | OpenRouter API key for testing with free/freemium models. Format: `sk-or-v1-...` |
 | `DEEPINFRA_API_KEY` | DeepInfra API key for production AI evaluations. Format: `df-...` |
 | `NEXT_PUBLIC_APP_URL` | Public URL of the frontend. Exposed to the browser. Used by Better Auth for cookie scoping and magic link redirects. |
+| `BETTER_AUTH_URL` | Base URL for Better Auth trusted origins and magic link generation. Must match the browser's origin. Format: `http://localhost:3000` (dev) or `https://beyondlgtm.com` (prod). |
 | `BETTER_AUTH_SECRET` | Secret key for signing Better Auth session cookies. Cryptographically ensures cookies can't be forged. Generate with `openssl rand -hex 32`. |
 | `DEV_DISABLE_EMAIL` | When `true`, magic links are printed to the terminal instead of sent via email. No Resend account needed for local dev. |
 | `DEV_STUB_PACKS` | When `true`, all packs are accessible without Stripe checkout. No Stripe account needed for local dev. |
@@ -191,17 +194,44 @@ drizzle-kit generate
 
 The local `.db` file is your development database. It's created by `turso db attach` and managed by Drizzle. No Docker, no running service.
 
-## Email Testing
+## Login (Magic Link)
 
-With `DEV_DISABLE_EMAIL=true`, magic links are printed to the terminal:
+Auth uses Better Auth with magic links only — no passwords. In dev, email sending is disabled so you copy/paste the link from the terminal.
 
-```
-=== MAGIC LINK ===
-http://localhost:3000/api/auth/verify?token=xxx
-==================
-```
+### Flow
 
-Copy the link into your browser. No email client needed.
+1. Visit `/login` and enter your email
+2. Submit the form → `POST /api/auth/signin/magic-link` with `{ email }`
+3. Better Auth generates a token, writes it to `dev.db`
+4. `DEV_DISABLE_EMAIL=true` → `sendMagicLink` logs the full URL to the terminal:
+
+   ```
+   Magic Link for you@example.com: http://localhost:3000/api/auth/callback/magic-link?token=xxx&email=you%40example.com
+   ```
+
+5. Copy the URL, paste in browser
+6. Better Auth validates the token, creates/looks up the user, sets an `httpOnly` cookie
+7. You are signed in on the next page load
+
+### Env Required
+
+| Variable | Purpose |
+|---|---|
+| `BETTER_AUTH_URL=http://localhost:3000` | Base URL used for trusted origins and magic link URL generation |
+| `BETTER_AUTH_SECRET` | Secret key for signing session cookies (32 hex bytes) |
+| `DEV_DISABLE_EMAIL=true` | Prints magic link URL to terminal instead of sending email |
+
+### Production
+
+Set `BETTER_AUTH_URL` to your production domain (e.g. `https://beyondlgtm.com`). With a valid `RESEND_API_KEY`, emails are sent via Resend and the flow works without terminal interaction.
+
+### Testing Without Email
+
+You do not need Resend or any email service for local development. Just:
+
+1. Enter email → submit
+2. Copy link from terminal
+3. Paste in browser → signed in
 
 ## Payment Testing
 
@@ -236,6 +266,6 @@ These three files are the entire local dev state. Delete them and re-run `turso 
 
 **"No database" errors** Run `turso db attach beyondlgtm-local` to create the SQLite file. Then `drizzle-kit push` to apply the schema.
 
-**Email not working** Set `DEV_DISABLE_EMAIL=true` in `.env.local`. Magic links appear in the terminal.
+**Email not working** See the Login (Magic Link) section above. Set `DEV_DISABLE_EMAIL=true` in `.env.local`.
 
 **Drizzle push fails** Ensure `DATABASE_URL=file:./turso.db` points to the correct file. The file must exist (created by `turso db attach`).
