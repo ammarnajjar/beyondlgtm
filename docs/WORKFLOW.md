@@ -328,15 +328,15 @@ Each task references the Master Plan. Statuses: not-started, in-progress, done, 
 | W1-2#3 | Set up Turso, create .env.local | done | done | done | done | done | done |
 | W1-2#4 | Define Drizzle schema (8 tables) |  |  |  |  |  | not-started |
 | W1-2#5 | Install Better Auth, configure magic link |  |  |  |  |  | not-started |
-| W1-2#6 | Create /login page | in-progress | done | done | done | done | done |
-| W1-2#7 | Create /dashboard shell |  |  |  |  |  | not-started |
-| W1-2#8 | Create /courses page |  |  |  |  |  | not-started |
-| W1-2#9 | Create / landing page |  |  |  |  |  | not-started |
-| W1-2#10 | Create /pricing page |  |  |  |  |  | not-started |
-| W1-2#11 | Create /about page |  |  |  |  |  | not-started |
-| W1-2#12 | Set up CI pipeline |  |  |  |  |  | not-started |
-| W1-2#13 | Create scenarios/ directory |  |  |  |  |  | not-started |
-| W1-2#14 | Create preview-scenario.html |  |  |  |  |  | not-started |
+| W1-2#7 | Create /login page | done | done | done | done | done | done |
+| W1-2#8 | Create /dashboard shell | done | done | done | done | done | done |
+| W1-2#9 | Create /courses page |  |  |  |  |  | not-started |
+| W1-2#10 | Create / landing page |  |  |  |  |  | not-started |
+| W1-2#11 | Create /pricing page |  |  |  |  |  | not-started |
+| W1-2#12 | Create /about page |  |  |  |  |  | not-started |
+| W1-2#13 | Set up CI pipeline |  |  |  |  |  | not-started |
+| W1-2#14 | Create scenarios/ directory |  |  |  |  |  | not-started |
+| W1-2#15 | Create preview-scenario.html |  |  |  |  |  | not-started |
 | W1-2#15 | Author Scenario #1 JSON |  |  |  |  |  | not-started |
 | W1-2#16 | Create validate-scenarios.ts |  |  |  |  |  | not-started |
 | W1-2#17 | Create seed.ts |  |  |  |  |  | not-started |
