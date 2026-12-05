@@ -1,9 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 
 export function Navbar(): React.JSX.Element {
+  const pathname = usePathname();
+  const isDashboard = pathname === "/dashboard";
+
   function handleSignOut(): void {
     // Fire-and-forget — don't await, user gets redirected immediately
     fetch("/api/auth/sign-out", { method: "POST" }).catch(() => {
@@ -21,7 +25,7 @@ export function Navbar(): React.JSX.Element {
         <div className="flex items-center gap-4">
           <Link
             href="/dashboard"
-            className="text-sm font-medium text-zinc-600 hover:text-black dark:text-zinc-400 dark:hover:text-zinc-50"
+            className={`text-sm font-medium ${isDashboard ? "text-black dark:text-zinc-50" : "text-zinc-600 hover:text-black dark:text-zinc-400 dark:hover:text-zinc-50"}`}
           >
             Dashboard
           </Link>
