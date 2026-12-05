@@ -133,7 +133,7 @@ describe("Login", () => {
       fetchSpy.mockResolvedValue({ ok: true } as Response);
 
       renderLogin({ isDev: false, email: "user@example.com" });
-      const form = document.querySelector("form");
+      const form = document.querySelector("form")!;
       fireEvent.submit(form);
 
       await waitFor(() => {
@@ -240,7 +240,7 @@ describe("Login", () => {
       fetchSpy.mockReturnValue(new Promise(() => {}));
 
       const { container } = renderLogin({ isDev: true, email: "user@example.com" });
-      const form = container.querySelector("form");
+      const form = container.querySelector("form")!;
       fireEvent.submit(form);
       fireEvent.submit(form);
       fireEvent.submit(form);
@@ -297,7 +297,7 @@ describe("Login", () => {
 
       cleanup();
       renderLogin({ isDev: false, email: "good@example.com" });
-      const form = document.querySelector("form");
+      const form = document.querySelector("form")!;
       fireEvent.submit(form);
 
       await waitFor(() => {
@@ -311,7 +311,7 @@ describe("Login", () => {
       fetchSpy.mockResolvedValue({ ok: true } as Response);
 
       renderLogin({ isDev: false, email: "valid@example.com" });
-      const form = document.querySelector("form");
+      const form = document.querySelector("form")!;
       fireEvent.submit(form);
 
       await waitFor(() => {
