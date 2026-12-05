@@ -415,9 +415,102 @@ describe("ChallengeRunner", () => {
       await userEvent.type(ta, "Error rate spike");
       await userEvent.click(screen.getByRole("button", { name: "Next" }));
 
-      // Should be at step 2, no feedback visible
+      // Should be at step 2, no results page
       expect(screen.getByText("Root cause analysis")).toBeInTheDocument();
-      expect(screen.queryByText("Score")).not.toBeInTheDocument();
+      expect(screen.queryByText("Challenge Complete")).not.toBeInTheDocument();
+    });
+
+    test("results page shows on finish (TC-14)", async () => {
+      render(<ChallengeRunner scenario={scenario} />);
+
+      // Step 1
+      await userEvent.click(screen.getByText("Check deployment history"));
+      let ta = document.querySelector("textarea") as HTMLTextAreaElement;
+      await userEvent.type(ta, "x");
+      await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      // Step 2
+      await userEvent.click(screen.getByText("Connection pool exhaustion"));
+      ta = document.querySelector("textarea") as HTMLTextAreaElement;
+      await userEvent.type(ta, "x");
+      await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      // Step 3 - Finish
+      ta = document.querySelector("textarea") as HTMLTextAreaElement;
+      await userEvent.type(ta, "final");
+      await userEvent.click(screen.getByRole("button", { name: "Finish" }));
+
+      await waitFor(() => {
+        expect(screen.getByText("Challenge Complete")).toBeInTheDocument();
+      });
+    });
+
+    test("results page shows scenario title (TC-14)", async () => {
+      render(<ChallengeRunner scenario={scenario} />);
+
+      await userEvent.click(screen.getByText("Check deployment history"));
+      let ta = document.querySelector("textarea") as HTMLTextAreaElement;
+      await userEvent.type(ta, "x");
+      await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      await userEvent.click(screen.getByText("Connection pool exhaustion"));
+      ta = document.querySelector("textarea") as HTMLTextAreaElement;
+      await userEvent.type(ta, "x");
+      await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      ta = document.querySelector("textarea") as HTMLTextAreaElement;
+      await userEvent.type(ta, "final");
+      await userEvent.click(screen.getByRole("button", { name: "Finish" }));
+
+      await waitFor(() => {
+        expect(screen.getByText("The Production Regression")).toBeInTheDocument();
+      });
+    });
+
+    test("results page shows total score (TC-14)", async () => {
+      render(<ChallengeRunner scenario={scenario} />);
+
+      await userEvent.click(screen.getByText("Check deployment history"));
+      let ta = document.querySelector("textarea") as HTMLTextAreaElement;
+      await userEvent.type(ta, "x");
+      await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      await userEvent.click(screen.getByText("Connection pool exhaustion"));
+      ta = document.querySelector("textarea") as HTMLTextAreaElement;
+      await userEvent.type(ta, "x");
+      await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      ta = document.querySelector("textarea") as HTMLTextAreaElement;
+      await userEvent.type(ta, "final");
+      await userEvent.click(screen.getByRole("button", { name: "Finish" }));
+
+      await waitFor(() => {
+        expect(screen.getByText("Total Score")).toBeInTheDocument();
+      });
+    });
+
+    test("results page labels each score with step title (TC-14)", async () => {
+      render(<ChallengeRunner scenario={scenario} />);
+
+      await userEvent.click(screen.getByText("Check deployment history"));
+      let ta = document.querySelector("textarea") as HTMLTextAreaElement;
+      await userEvent.type(ta, "x");
+      await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      await userEvent.click(screen.getByText("Connection pool exhaustion"));
+      ta = document.querySelector("textarea") as HTMLTextAreaElement;
+      await userEvent.type(ta, "x");
+      await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      ta = document.querySelector("textarea") as HTMLTextAreaElement;
+      await userEvent.type(ta, "final");
+      await userEvent.click(screen.getByRole("button", { name: "Finish" }));
+
+      await waitFor(() => {
+        expect(screen.getByText("1. Identify the symptoms")).toBeInTheDocument();
+        expect(screen.getByText("2. Root cause analysis")).toBeInTheDocument();
+        expect(screen.getByText("3. Communicate the incident")).toBeInTheDocument();
+      });
     });
 
     test("feedback shows correct score for choice A on finish (expected_score 10) (TC-14)", async () => {
@@ -471,7 +564,7 @@ describe("ChallengeRunner", () => {
       });
     });
 
-    test("feedback appears for all steps at once on finish (TC-14)", async () => {
+    test("feedback appears for all steps in results page (TC-14)", async () => {
       render(<ChallengeRunner scenario={scenario} />);
 
       // Complete steps 1 and 2
@@ -485,15 +578,12 @@ describe("ChallengeRunner", () => {
       await userEvent.type(ta, "s2");
       await userEvent.click(screen.getByRole("button", { name: "Next" }));
 
-      // No feedback yet at step 3
-      expect(screen.queryByText("Score")).not.toBeInTheDocument();
-
       // Step 3 - type analysis, click Finish
       ta = document.querySelector("textarea") as HTMLTextAreaElement;
       await userEvent.type(ta, "s3");
       await userEvent.click(screen.getByRole("button", { name: "Finish" }));
 
-      // All 3 feedback cards visible at once
+      // All 3 feedback cards visible on results page
       await waitFor(() => {
         expect(screen.getAllByText("Score")).toHaveLength(3);
       });
@@ -548,8 +638,14 @@ describe("ChallengeRunner", () => {
       await userEvent.click(screen.getByRole("button", { name: "Finish" }));
 
       await waitFor(() => {
-        const bar = document.querySelector("[class*='h-full'][class*='rounded-full']");
-        expect(bar).toHaveClass("bg-emerald-500");
+        // All steps scored 10, all step bars should be emerald
+        const bars = document.querySelectorAll("[class*='h-full'][class*='rounded-full']");
+        // First bar is total (30/30=100%), remaining 3 are per-step (all emerald)
+        bars.forEach((bar) => {
+          if (bar !== bars[0]) {
+            expect(bar).toHaveClass("bg-emerald-500");
+          }
+        });
       });
     });
 
@@ -574,9 +670,40 @@ describe("ChallengeRunner", () => {
       await userEvent.click(screen.getByRole("button", { name: "Finish" }));
 
       await waitFor(() => {
-        const bar = document.querySelector("[class*='h-full'][class*='rounded-full']");
-        expect(bar).toHaveClass("bg-red-500");
+        // Step 1 score = 2 (red), step 2 = 10 (emerald), step 3 = 10 (emerald)
+        const bars = document.querySelectorAll("[class*='h-full'][class*='rounded-full']");
+        // bars[1] = step 1 card bar → should be red
+        expect(bars[1]).toHaveClass("bg-red-500");
       });
+    });
+  });
+
+  describe("Restart", () => {
+    test("Restart button resets to step 1 (TC-1)", async () => {
+      render(<ChallengeRunner scenario={scenario} />);
+
+      await userEvent.click(screen.getByText("Check deployment history"));
+      let ta = document.querySelector("textarea") as HTMLTextAreaElement;
+      await userEvent.type(ta, "x");
+      await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      await userEvent.click(screen.getByText("Connection pool exhaustion"));
+      ta = document.querySelector("textarea") as HTMLTextAreaElement;
+      await userEvent.type(ta, "x");
+      await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+      ta = document.querySelector("textarea") as HTMLTextAreaElement;
+      await userEvent.type(ta, "final");
+      await userEvent.click(screen.getByRole("button", { name: "Finish" }));
+
+      await waitFor(() => {
+        expect(screen.getByText("Challenge Complete")).toBeInTheDocument();
+      });
+
+      await userEvent.click(screen.getByRole("button", { name: "Retry Challenge" }));
+
+      // Back at step 1
+      expect(screen.getByText("Identify the symptoms")).toBeInTheDocument();
     });
   });
 

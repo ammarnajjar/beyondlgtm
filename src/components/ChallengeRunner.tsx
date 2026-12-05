@@ -5,10 +5,15 @@ import { AnalysisEditor } from "@/components/AnalysisEditor";
 import { ChoiceSelector } from "@/components/ChoiceSelector";
 import { EvidencePanel } from "@/components/EvidencePanel";
 import { FeedbackDisplay } from "@/components/FeedbackDisplay";
-import type { Scenario } from "@/lib/scenario-types";
+import type { Scenario, Step } from "@/lib/scenario-types";
 
 interface ChallengeRunnerProps {
   scenario: Scenario;
+}
+
+interface StepFeedback {
+  score: number;
+  text: string;
 }
 
 export function ChallengeRunner({ scenario }: ChallengeRunnerProps): React.JSX.Element {
@@ -16,7 +21,7 @@ export function ChallengeRunner({ scenario }: ChallengeRunnerProps): React.JSX.E
   const [currentStep, setCurrentStep] = useState(0);
   const [choices, setChoices] = useState<Record<number, string | null>>({});
   const [analyses, setAnalyses] = useState<Record<number, string>>({});
-  const [feedbacks, setFeedbacks] = useState<Record<number, { score: number; text: string }>>({});
+  const [showResults, setShowResults] = useState(false);
 
   const isComplete = currentStep >= totalSteps - 1;
 
@@ -34,6 +39,31 @@ export function ChallengeRunner({ scenario }: ChallengeRunnerProps): React.JSX.E
     [currentStep],
   );
 
+  const computeAllFeedback = useCallback(
+    (
+      scenarioSteps: Step[],
+      finalChoices: Record<number, string | null>,
+      finalAnalyses: Record<number, string>,
+    ): Record<number, StepFeedback> => {
+      const allFeedbacks: Record<number, StepFeedback> = {};
+      for (let i = 0; i < scenarioSteps.length; i++) {
+        const s = scenarioSteps[i];
+        const matchedChoice = s.choices?.find((c) => c.id === finalChoices[i]);
+        const score = matchedChoice
+          ? (matchedChoice.expected_score ?? 0)
+          : (finalAnalyses[i] ?? "").trim().length > 0
+            ? 10
+            : 0;
+        allFeedbacks[i] = {
+          score,
+          text: "Good analysis. Based on your assessment, you are on the right track.",
+        };
+      }
+      return allFeedbacks;
+    },
+    [],
+  );
+
   const handleNext = useCallback(() => {
     const step = scenario.steps[currentStep];
     const hasChoice = step.choices && choices[currentStep] !== null;
@@ -46,22 +76,8 @@ export function ChallengeRunner({ scenario }: ChallengeRunnerProps): React.JSX.E
     }
 
     if (isComplete) {
-      // Last step: compute feedback for all completed steps at once
-      const allFeedbacks: Record<number, { score: number; text: string }> = {};
-      for (let i = 0; i <= currentStep; i++) {
-        const s = scenario.steps[i];
-        const matchedChoice = s.choices?.find((c) => c.id === choices[i]);
-        const score = matchedChoice
-          ? (matchedChoice.expected_score ?? 0)
-          : (analyses[i] ?? "").trim().length > 0
-            ? 10
-            : 0;
-        allFeedbacks[i] = {
-          score,
-          text: "Good analysis. Based on your assessment, you are on the right track.",
-        };
-      }
-      setFeedbacks(allFeedbacks);
+      // Last step: compute all feedback and show results page
+      setShowResults(true);
       return;
     }
 
@@ -70,6 +86,13 @@ export function ChallengeRunner({ scenario }: ChallengeRunnerProps): React.JSX.E
 
   const handleBack = useCallback(() => {
     setCurrentStep((prev) => Math.max(0, prev - 1));
+  }, []);
+
+  const handleRestart = useCallback(() => {
+    setCurrentStep(0);
+    setShowResults(false);
+    setChoices({});
+    setAnalyses({});
   }, []);
 
   const step = scenario.steps[currentStep];
@@ -83,6 +106,73 @@ export function ChallengeRunner({ scenario }: ChallengeRunnerProps): React.JSX.E
     }
     return !(analyses[currentStep] ?? "").trim().length;
   })();
+
+  if (showResults) {
+    const allFeedbacks = computeAllFeedback(scenario.steps, choices, analyses);
+    const totalScore = Object.values(allFeedbacks).reduce((sum, fb) => sum + fb.score, 0);
+    const maxScore = totalSteps * 10;
+
+    return (
+      <div className="flex flex-col gap-6">
+        {/* Results header */}
+        <div className="text-center">
+          <h2 className="text-2xl font-bold text-zinc-800 dark:text-zinc-100">
+            Challenge Complete
+          </h2>
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{scenario.title}</p>
+        </div>
+
+        {/* Total score */}
+        <div className="rounded-xl border-2 border-zinc-200 bg-gradient-to-br from-blue-50 to-indigo-50 p-6 text-center dark:border-zinc-700 dark:from-blue-950/40 dark:to-indigo-950/40">
+          <p className="text-sm font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            Total Score
+          </p>
+          <p className="mt-2 text-4xl font-extrabold text-zinc-800 dark:text-zinc-100">
+            {totalScore}
+            <span className="text-lg font-medium text-zinc-400"> / {maxScore}</span>
+          </p>
+          <div className="mx-auto mt-3 h-2 w-full max-w-xs overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
+            <div
+              className={`h-full rounded-full transition-all ${
+                Math.round((totalScore / maxScore) * 100) >= 80
+                  ? "bg-emerald-500"
+                  : Math.round((totalScore / maxScore) * 100) >= 50
+                    ? "bg-amber-500"
+                    : "bg-red-500"
+              }`}
+              style={{ width: `${(totalScore / maxScore) * 100}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Individual step scores */}
+        <div className="flex flex-col gap-4">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            Step Breakdown
+          </h3>
+          {scenario.steps.map((s, i) => (
+            <FeedbackDisplay
+              key={s.step_number}
+              score={allFeedbacks[i]?.score ?? 0}
+              text={allFeedbacks[i]?.text ?? ""}
+              stepTitle={`${s.step_number}. ${s.title}`}
+            />
+          ))}
+        </div>
+
+        {/* Restart */}
+        <div className="mt-2 text-center">
+          <button
+            type="button"
+            onClick={handleRestart}
+            className="rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700"
+          >
+            Retry Challenge
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -139,11 +229,6 @@ export function ChallengeRunner({ scenario }: ChallengeRunnerProps): React.JSX.E
           />
         </div>
       )}
-
-      {/* Feedback for completed steps */}
-      {Object.entries(feedbacks).map(([stepIdx, fb]) => (
-        <FeedbackDisplay key={Number(stepIdx)} score={fb.score} text={fb.text} />
-      ))}
 
       {/* Navigation */}
       <div className="flex items-center justify-between border-t border-zinc-200 pt-4 dark:border-zinc-700">
