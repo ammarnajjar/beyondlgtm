@@ -11,9 +11,10 @@
     "lint:fix": "biome check --write .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:unit": "vitest run --pass-with-no-tests",
     "test:e2e": "playwright test",
     "prepare": "simple-git-hooks",
-    "ci": "biome check . && vitest run --pass-with-no-tests && bun run test:e2e && bun scripts/validate-scenarios.ts && next build"
+    "ci": "biome check . && bun run test:unit && bun run test:e2e && bun scripts/validate-scenarios.ts && next build"
   },
   "simple-git-hooks": {
     "pre-commit": "npx lint-staged"
