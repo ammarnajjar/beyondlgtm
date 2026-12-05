@@ -38,3 +38,8 @@ skills-lock.json
 
 # generated drizzle schemas (merged into src/drizzle/schema.ts)
 auth-schema.ts
+
+# playwright
+test-results/
+playwright-report/
+playwright/.cache/

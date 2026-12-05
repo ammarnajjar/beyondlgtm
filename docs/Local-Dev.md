@@ -149,6 +149,28 @@ That's it. Two processes. The database is a file on disk. No other services need
 | `db:seed` | `bun scripts/seed.ts` | Insert initial data (course, challenges, packs) |
 | `preview` | `open preview-scenario.html` | Deprecated — use `/dev/preview` in browser instead |
 
+## E2E Testing
+
+Playwright runs browser-level tests against the running dev server. Run before committing:
+
+```
+bun run test:e2e
+```
+
+This runs 9 smoke tests covering:
+- Homepage renders core content
+- Login page renders without crashes
+- Dev preview loads and renders scenarios
+- Dev preview handles invalid JSON
+- Dashboard loads
+- All routes return non-500 status
+- Mobile viewport responsive
+- Accessibility heading structure
+
+Tests are in `e2e/explore.spec.ts`. The Playwright dev server uses `reuseExistingServer: true` so it connects to the already-running dev server on port 3000.
+
+Output artifacts (`test-results/`, `playwright-report/`) are gitignored.
+
 ## Scenario Preview (Dev Only)
 
 `/preview` — paste any scenario JSON and render the challenge UI instantly. No file saves, no rebuilds.
@@ -158,7 +180,7 @@ This is the fastest feedback loop for scenario authoring. Build the UI against r
 ### How to Use
 
 1. Start dev server: `next dev`
-2. Open `http://localhost:3000/preview`
+2. Open `http://localhost:3000/dev/preview`
 3. Paste JSON into the left panel
 4. Click **"Render Scenario"**
 

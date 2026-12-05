@@ -13,14 +13,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function DevRootLayout({ children }: React.PropsWithChildren) {
+export default function DevLayout({ children }: React.PropsWithChildren) {
   if (process.env.NODE_ENV !== "development") {
     return null;
   }
 
   return (
-    <html lang="en" className={inter.className}>
-      <body className="min-h-screen flex flex-col bg-zinc-50 dark:bg-black">{children}</body>
-    </html>
+    <div className={`${inter.className} flex min-h-screen flex-col bg-zinc-950 text-zinc-100`}>
+      {children}
+    </div>
   );
 }
