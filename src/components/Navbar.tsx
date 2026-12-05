@@ -1,19 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 
 export function Navbar(): React.JSX.Element {
   const pathname = usePathname();
   const isDashboard = pathname === "/dashboard";
+  const router = useRouter();
 
   function handleSignOut(): void {
-    // Fire-and-forget — don't await, user gets redirected immediately
-    fetch("/api/auth/sign-out", { method: "POST" }).catch(() => {
-      // ignore — redirect happens regardless
-    });
-    window.location.href = "/";
+    // Sign out, then refresh to re-fetch auth state (will redirect if still authenticated)
+    fetch("/api/auth/sign-out", { method: "POST" })
+      .finally(() => {
+        router.push("/");
+        router.refresh();
+      })
+      .catch(() => {}); // suppress unhandled rejection
   }
 
   return (

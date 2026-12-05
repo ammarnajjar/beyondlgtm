@@ -1,5 +1,4 @@
-"use client";
-
+import { Badge } from "@/components/ui/badge";
 import type { EvidenceItem } from "@/lib/scenario-types";
 
 type Severity = "critical" | "warning" | "info";
@@ -52,16 +51,6 @@ function formatContent(content: string): React.ReactNode {
   );
 }
 
-function Badge({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${className}`}
-    >
-      {children}
-    </span>
-  );
-}
-
 export function EvidencePanel({ evidence }: { evidence: EvidenceItem[] }): React.JSX.Element {
   return (
     <div className="flex flex-col gap-3">
@@ -72,7 +61,7 @@ export function EvidencePanel({ evidence }: { evidence: EvidenceItem[] }): React
 
         return (
           <div
-            key={`${item.type}-${index}`}
+            key={`${item.type}-${item.title}-${index}`}
             className={`w-full overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700`}
           >
             {/* Top accent bar */}
@@ -94,7 +83,9 @@ export function EvidencePanel({ evidence }: { evidence: EvidenceItem[] }): React
                   {item.title}
                 </span>
                 {item.severity && item.severity !== "info" && (
-                  <Badge className={config.text}>{item.severity}</Badge>
+                  <Badge variant="outline" className={config.text}>
+                    {item.severity}
+                  </Badge>
                 )}
               </div>
 

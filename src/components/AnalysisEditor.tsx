@@ -25,6 +25,7 @@ export function AnalysisEditor({
     [onChange],
   );
 
+  const isOverLimit = value.length >= MAX_CHARS;
   const isNearLimit = value.length >= 400;
 
   return (
@@ -41,7 +42,9 @@ export function AnalysisEditor({
       />
       <div className="flex items-center justify-between">
         <span
-          className={`text-xs tabular-nums ${isNearLimit ? "text-amber-500" : "text-zinc-400"}`}
+          className={`text-xs tabular-nums ${
+            isOverLimit ? "text-red-500" : isNearLimit ? "text-amber-500" : "text-zinc-400"
+          }`}
         >
           {value.length} / {MAX_CHARS}
         </span>

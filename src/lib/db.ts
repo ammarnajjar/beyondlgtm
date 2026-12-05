@@ -3,7 +3,6 @@ import { drizzle } from "drizzle-orm/libsql";
 
 let _client: ReturnType<typeof createClient>;
 let _db: ReturnType<typeof drizzle>;
-let _initializing = false;
 
 function getClient(): ReturnType<typeof createClient> {
   if (!_client) {
@@ -14,10 +13,8 @@ function getClient(): ReturnType<typeof createClient> {
 }
 
 function getDb(): ReturnType<typeof drizzle> {
-  if (!_initializing && !_db) {
-    _initializing = true;
+  if (!_db) {
     _db = drizzle(getClient());
-    _initializing = false;
   }
   return _db;
 }

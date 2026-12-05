@@ -1,5 +1,3 @@
-"use client";
-
 interface FeedbackDisplayProps {
   score: number;
   text: string;

@@ -7,8 +7,9 @@ import { db } from "@/lib/db";
 
 // Dev-only: bypass email, set session cookie directly.
 // Usage: GET /api/auth/dev-login?email=user@example.com
+// Guarded by NODE_ENV — not an env var, so it can't be accidentally enabled in production.
 export async function GET(request: Request) {
-  if (process.env.DEV_DISABLE_EMAIL !== "true") {
+  if (process.env.NODE_ENV !== "development") {
     return NextResponse.json({ error: "Unavailable" }, { status: 404 });
   }
 
@@ -52,13 +53,18 @@ export async function GET(request: Request) {
   });
 
   // Generate Better Auth signed session cookie (HMAC-SHA256)
-  const secret = process.env.BETTER_AUTH_SECRET || "dev-secret-change-me-in-production";
+  const secret = process.env.BETTER_AUTH_SECRET;
+  if (!secret) {
+    throw new Error(
+      "BETTER_AUTH_SECRET is not set. This must never happen — dev-login should be blocked by the NODE_ENV check above.",
+    );
+  }
   const cookieValue = await signCookieValue(token, secret);
 
   const cookieStore = await cookies();
   cookieStore.set("better-auth.session_token", cookieValue, {
     httpOnly: true,
-    secure: false,
+    secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
     maxAge: 7 * 24 * 60 * 60,

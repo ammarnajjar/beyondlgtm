@@ -1,10 +1,18 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import DashboardPage from "./dashboard/page";
 import AuthLayout from "./layout";
 
+vi.mock("next/navigation", () => ({
+  usePathname: vi.fn().mockReturnValue("/"),
+  useRouter: vi.fn().mockReturnValue({ push: vi.fn(), refresh: vi.fn() }),
+}));
+
 describe("AuthLayout", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
   test("renders Navbar", () => {
     render(
       <AuthLayout>

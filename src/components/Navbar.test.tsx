@@ -1,15 +1,20 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 
 vi.mock("next/navigation", () => ({
   usePathname: vi.fn<(this: void) => string>(),
+  useRouter: vi.fn<(this: void) => { push: vi.Mock; refresh: vi.Mock }>(),
 }));
 
 function mockedPathname() {
   return vi.mocked(usePathname);
+}
+
+function mockedRouter() {
+  return vi.mocked(useRouter);
 }
 
 describe("Navbar", () => {
@@ -67,13 +72,9 @@ describe("Navbar", () => {
   describe("Logout", () => {
     test("calls POST /api/auth/sign-out on logout click (TC-3)", async () => {
       mockedPathname().mockReturnValue("/dashboard");
-      const descriptor = Object.getOwnPropertyDescriptor(window, "location");
-      const mockLocation = { href: "" };
-      Object.defineProperty(window, "location", {
-        value: mockLocation,
-        writable: true,
-        configurable: true,
-      });
+      const routerPush = vi.fn();
+      const routerRefresh = vi.fn();
+      mockedRouter().mockReturnValue({ push: routerPush, refresh: routerRefresh });
 
       const fetchSpy = vi.spyOn(window, "fetch");
       fetchSpy.mockResolvedValue({ ok: true } as Response);
@@ -83,23 +84,16 @@ describe("Navbar", () => {
 
       await waitFor(() => {
         expect(fetchSpy).toHaveBeenCalledWith("/api/auth/sign-out", { method: "POST" });
-        expect(mockLocation.href).toBe("/");
+        expect(routerPush).toHaveBeenCalledWith("/");
+        expect(routerRefresh).toHaveBeenCalled();
       });
-
-      if (descriptor) {
-        Object.defineProperty(window, "location", descriptor);
-      }
     });
 
     test("redirects to home even on fetch failure (fire-and-forget)", async () => {
       mockedPathname().mockReturnValue("/");
-      const descriptor = Object.getOwnPropertyDescriptor(window, "location");
-      const mockLocation = { href: "" };
-      Object.defineProperty(window, "location", {
-        value: mockLocation,
-        writable: true,
-        configurable: true,
-      });
+      const routerPush = vi.fn();
+      const routerRefresh = vi.fn();
+      mockedRouter().mockReturnValue({ push: routerPush, refresh: routerRefresh });
 
       const fetchSpy = vi.spyOn(window, "fetch");
       fetchSpy.mockRejectedValue(new Error("Network error"));
@@ -108,23 +102,16 @@ describe("Navbar", () => {
       fireEvent.click(screen.getByRole("button", { name: "Logout" }));
 
       await waitFor(() => {
-        expect(mockLocation.href).toBe("/");
+        expect(routerPush).toHaveBeenCalledWith("/");
+        expect(routerRefresh).toHaveBeenCalled();
       });
-
-      if (descriptor) {
-        Object.defineProperty(window, "location", descriptor);
-      }
     });
 
     test("redirects to home even on non-200 response", async () => {
       mockedPathname().mockReturnValue("/");
-      const descriptor = Object.getOwnPropertyDescriptor(window, "location");
-      const mockLocation = { href: "" };
-      Object.defineProperty(window, "location", {
-        value: mockLocation,
-        writable: true,
-        configurable: true,
-      });
+      const routerPush = vi.fn();
+      const routerRefresh = vi.fn();
+      mockedRouter().mockReturnValue({ push: routerPush, refresh: routerRefresh });
 
       const fetchSpy = vi.spyOn(window, "fetch");
       fetchSpy.mockResolvedValue({ ok: false, status: 500 } as Response);
@@ -133,23 +120,16 @@ describe("Navbar", () => {
       fireEvent.click(screen.getByRole("button", { name: "Logout" }));
 
       await waitFor(() => {
-        expect(mockLocation.href).toBe("/");
+        expect(routerPush).toHaveBeenCalledWith("/");
+        expect(routerRefresh).toHaveBeenCalled();
       });
-
-      if (descriptor) {
-        Object.defineProperty(window, "location", descriptor);
-      }
     });
 
     test("double-click logout still redirects once (idempotent, TC-3)", async () => {
       mockedPathname().mockReturnValue("/");
-      const descriptor = Object.getOwnPropertyDescriptor(window, "location");
-      const mockLocation = { href: "" };
-      Object.defineProperty(window, "location", {
-        value: mockLocation,
-        writable: true,
-        configurable: true,
-      });
+      const routerPush = vi.fn();
+      const routerRefresh = vi.fn();
+      mockedRouter().mockReturnValue({ push: routerPush, refresh: routerRefresh });
 
       const fetchSpy = vi.spyOn(window, "fetch");
       fetchSpy.mockResolvedValue({ ok: true } as Response);
@@ -159,12 +139,9 @@ describe("Navbar", () => {
       fireEvent.click(screen.getByRole("button", { name: "Logout" }));
 
       await waitFor(() => {
-        expect(mockLocation.href).toBe("/");
+        expect(routerPush).toHaveBeenCalledTimes(2);
+        expect(routerRefresh).toHaveBeenCalledTimes(2);
       });
-
-      if (descriptor) {
-        Object.defineProperty(window, "location", descriptor);
-      }
     });
   });
 
