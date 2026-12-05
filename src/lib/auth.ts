@@ -4,16 +4,9 @@ import { db } from "./db";
 
 const isDev = process.env.DEV_DISABLE_EMAIL === "true";
 
-function getTrustedOrigins(): string[] {
-  const origins: string[] = [];
-  if (isDev) {
-    origins.push("http://localhost:3000");
-  }
-  const prod = process.env.BETTER_AUTH_URL;
-  if (prod && !origins.includes(prod)) {
-    origins.push(prod);
-  }
-  return origins;
+export function getTrustedOrigins(): string[] {
+  const url = process.env.BETTER_AUTH_URL;
+  return url ? [url] : [];
 }
 
 export const auth = betterAuth({
