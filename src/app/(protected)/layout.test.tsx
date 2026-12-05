@@ -2,22 +2,22 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import DashboardPage from "./dashboard/page";
-import AuthLayout from "./layout";
+import ProtectedLayout from "./layout";
 
 vi.mock("next/navigation", () => ({
   usePathname: vi.fn().mockReturnValue("/"),
   useRouter: vi.fn().mockReturnValue({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
-describe("AuthLayout", () => {
+describe("ProtectedLayout", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
   test("renders Navbar", () => {
     render(
-      <AuthLayout>
+      <ProtectedLayout>
         <DashboardPage />
-      </AuthLayout>,
+      </ProtectedLayout>,
     );
     expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Logout" })).toBeInTheDocument();
@@ -25,9 +25,9 @@ describe("AuthLayout", () => {
 
   test("renders children inside <main> element", () => {
     render(
-      <AuthLayout>
+      <ProtectedLayout>
         <DashboardPage />
-      </AuthLayout>,
+      </ProtectedLayout>,
     );
     expect(document.querySelector("main")).toBeInTheDocument();
     expect(document.querySelector("main")).toHaveClass("flex");
@@ -38,9 +38,9 @@ describe("AuthLayout", () => {
 
   test("renders DashboardContent inside layout wrapper", () => {
     render(
-      <AuthLayout>
+      <ProtectedLayout>
         <DashboardPage />
-      </AuthLayout>,
+      </ProtectedLayout>,
     );
     expect(screen.getByText("Loading...")).toBeInTheDocument();
     expect(document.querySelector(".max-w-md")).toBeInTheDocument();

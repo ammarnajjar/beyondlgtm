@@ -30,18 +30,18 @@ test.describe("Challenge Runner — Routing", () => {
 
   test("challenge page requires auth — redirect to login (TC-19)", async ({ page }) => {
     // Navigate to challenge without any session
-    // The (auth) route group may have middleware protection
+    // The (protected) route group may have middleware protection
     await page.goto("/challenge/001-production-regression");
 
     // Either we stay on challenge page (if public) or redirected to login
-    // The (auth) route group typically implies middleware auth check
+    // The (protected) route group typically implies middleware auth check
     const url = page.url();
     if (url.includes("/login")) {
       // Redirected to login — auth required
       await expect(page.locator('input[type="email"]')).toBeVisible();
     } else if (url.includes("/challenge")) {
       // Challenge page loaded — data is public, no auth gate
-      // This is acceptable if the (auth) group just wraps layout
+      // This is acceptable if the (protected) group just wraps layout
       await expect(page.locator("h2")).toBeVisible();
     } else {
       // May have redirected to /dashboard or /

@@ -1,1 +1,7 @@
-export { cn } from "cn";
+import clsx from "clsx";
+import { twMerge } from "tailwind-merge";
+
+/** Merge class names with Tailwind conflict resolution. */
+export function cn(...inputs: clsx.ClassNamesArray) {
+  return twMerge(clsx(inputs));
+}

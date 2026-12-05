@@ -1,6 +1,6 @@
 import { Navbar } from "@/components/Navbar";
 
-export default function AuthLayout({ children }: React.PropsWithChildren) {
+export default function ProtectedLayout({ children }: React.PropsWithChildren) {
   return (
     <>
       <Navbar />
