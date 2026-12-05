@@ -25,7 +25,7 @@ export function Navbar() {
           >
             Dashboard
           </Link>
-          <Button variant="ghost" size="sm" onClick={handleSignOut}>
+          <Button variant="ghost" size="sm" className="h-11" onClick={handleSignOut}>
             Logout
           </Button>
         </div>

@@ -168,7 +168,7 @@ describe("DashboardContent", () => {
         json: async () => {
           throw new SyntaxError("Invalid JSON");
         },
-      } as Response);
+      } as unknown as Response);
       render(<DashboardContent />);
 
       await waitFor(() => {
@@ -238,7 +238,8 @@ describe("DashboardContent", () => {
       const promise = new Promise<Response>((r) => {
         resolve = r;
       });
-      vi.spyOn(window, "fetch").mockReturnValue(promise as Response);
+      const spy = vi.spyOn(window, "fetch");
+      spy.mockReturnValue(promise as unknown as Promise<Response>);
 
       render(<DashboardContent />);
       expect(screen.getByText("Loading...")).toBeInTheDocument();
@@ -262,7 +263,8 @@ describe("DashboardContent", () => {
       const promise = new Promise<Response>((r) => {
         resolve = r;
       });
-      vi.spyOn(window, "fetch").mockReturnValue(promise as Response);
+      const spy = vi.spyOn(window, "fetch");
+      spy.mockReturnValue(promise as unknown as Promise<Response>);
 
       render(<DashboardContent />);
       expect(screen.getByText("Loading...")).toBeInTheDocument();

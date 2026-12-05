@@ -133,6 +133,12 @@ describe("Navbar", () => {
       const btn = screen.getByRole("button", { name: "Logout" });
       expect(btn).toHaveClass("inline-flex");
     });
+
+    test("Logout button meets 44px touch target (h-11)", () => {
+      render(<Navbar />);
+      const btn = screen.getByRole("button", { name: "Logout" });
+      expect(btn).toHaveClass("h-11");
+    });
   });
 
   describe("Styling", () => {
