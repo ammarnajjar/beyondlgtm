@@ -21,7 +21,7 @@ export default function LoginPage() {
         </CardContent>
         <CardFooter>
           <p className="text-sm text-muted-foreground">
-            Just enter your email; no account required
+            No account required. Magic link signs you in.
           </p>
         </CardFooter>
       </Card>
