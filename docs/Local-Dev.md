@@ -151,14 +151,14 @@ That's it. Two processes. The database is a file on disk. No other services need
 
 ## Scenario Preview (Dev Only)
 
-`/dev/preview` — paste any scenario JSON and render the challenge UI instantly. No file saves, no rebuilds.
+`/preview` — paste any scenario JSON and render the challenge UI instantly. No file saves, no rebuilds.
 
 This is the fastest feedback loop for scenario authoring. Build the UI against real JSON, not mock data.
 
 ### How to Use
 
 1. Start dev server: `next dev`
-2. Open `http://localhost:3000/dev/preview`
+2. Open `http://localhost:3000/preview`
 3. Paste JSON into the left panel
 4. Click **"Render Scenario"**
 
@@ -179,7 +179,7 @@ The page ships with a sample scenario. Use it as a template or start fresh.
 
 ### Dev-Only
 
-This page is in the `dev/` directory (not a route group), so the URL prefix `/dev/` makes the purpose explicit. It is included in production builds but marked with `robots: noindex, nofollow` metadata. To remove the preview page entirely, delete `src/app/dev/`.
+The `dev/` directory gives the URL prefix `/dev/` to make the purpose explicit. A runtime guard (`process.env.NODE_ENV`) returns a blank page in production builds — the route exists in the bundle but is invisible to users. For stricter exclusion, delete `src/app/dev/`.
 
 ### Type Definitions
 
