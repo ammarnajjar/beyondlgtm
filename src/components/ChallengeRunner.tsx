@@ -45,19 +45,26 @@ export function ChallengeRunner({ scenario }: ChallengeRunnerProps): React.JSX.E
       return;
     }
 
-    // Simulate feedback for the current step
-    const expectedScore =
-      step.choices?.find((c) => c.id === choices[currentStep])?.expected_score ?? 0;
+    if (isComplete) {
+      // Last step: compute feedback for all completed steps at once
+      const allFeedbacks: Record<number, { score: number; text: string }> = {};
+      for (let i = 0; i <= currentStep; i++) {
+        const s = scenario.steps[i];
+        const matchedChoice = s.choices?.find((c) => c.id === choices[i]);
+        const score = matchedChoice
+          ? (matchedChoice.expected_score ?? 0)
+          : (analyses[i] ?? "").trim().length > 0
+            ? 10
+            : 0;
+        allFeedbacks[i] = {
+          score,
+          text: "Good analysis. Based on your assessment, you are on the right track.",
+        };
+      }
+      setFeedbacks(allFeedbacks);
+      return;
+    }
 
-    setFeedbacks((prev) => ({
-      ...prev,
-      [currentStep]: {
-        score: expectedScore ?? 0,
-        text: "Good analysis. Based on your assessment, you are on the right track.",
-      },
-    }));
-
-    if (isComplete) return;
     setCurrentStep((prev) => prev + 1);
   }, [scenario.steps, currentStep, choices, analyses, isComplete]);
 
