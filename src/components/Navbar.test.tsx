@@ -184,6 +184,19 @@ describe("Navbar", () => {
       // flex without shrink prevents horizontal overflow
       expect(nav).toHaveClass("flex");
     });
+
+    test("nav has max-width constraint to prevent horizontal overflow on mobile (TC-13)", () => {
+      render(<Navbar />);
+      const nav = document.querySelector("nav");
+      expect(nav).toHaveClass("max-w-5xl");
+      expect(nav).toHaveClass("mx-auto");
+    });
+
+    test("nav uses justify-between to push brand left and nav right (TC-13)", () => {
+      render(<Navbar />);
+      const nav = document.querySelector("nav");
+      expect(nav).toHaveClass("justify-between");
+    });
   });
 
   describe("XSS safety", () => {
