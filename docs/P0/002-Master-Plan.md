@@ -80,8 +80,8 @@ This is the core loop. Polish until it's fun with mock data before wiring in AI.
 9. Use TanStack Query for ChallengeRunner session state (loading, data, error, refetch)
 10. Add loading states, error states, retry logic
 11. Mobile layout polish (touch targets >= 44px, single-column flow)
-12. Create `/challenge/[slug]/page.tsx` route with `layouts/Challenge.tsx` wrapper (immersive, no nav)
-13. Create `layouts/Base.tsx` (header nav, footer)
+12. Create `/challenge/[slug]/page.tsx` route with `challenge/[slug]/layout.tsx` wrapper (immersive, no nav)
+13. Create `(auth)/` route group with shared `layout.tsx` (header nav, footer)
 
 **Deliverable:** User can play through Scenario #1 end-to-end with mock AI responses.
 
@@ -319,9 +319,11 @@ beyondlgtm/
     │   ├── MagicLinkForm.tsx            # Email input + submit
     │   ├── DashboardProgress.tsx        # Progress bar, level grid
     │   └── PaywallModal.tsx             # Buy CTA, locked challenges
-    ├── layouts/
-    │   ├── Base.tsx                     # Site-wide layout
-    │   └── Challenge.tsx                # Challenge-specific layout
+    ├── (auth)/
+    │   └── layout.tsx                   # Shared auth layout — Navbar + main wrapper
+    └── challenge/
+        └── [slug]/
+            └── layout.tsx               # Challenge layout — immersive, no nav (W3#13)
     ├── lib/
     │   ├── auth.ts                      # Better Auth config
     │   ├── db.ts                        # Drizzle/Turso helpers

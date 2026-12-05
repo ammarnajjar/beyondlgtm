@@ -359,8 +359,8 @@ Each task references the Master Plan. Statuses: not-started, in-progress, done, 
 | W3#9 | Add loading/error/retry states |  |  |  |  |  | not-started |
 | W3#10 | Mobile layout polish |  |  |  |  |  | not-started |
 | W3#11 | Create /challenge/[slug]/page.tsx |  |  |  |  |  | not-started |
-| W3#12 | Create layouts/Base.tsx |  |  |  |  |  | not-started |
-| W3#13 | Create layouts/Challenge.tsx |  |  |  |  |  | not-started |
+| W3#12 | Create (auth)/ route group with Navbar layout | 011 |  |  |  |  | not-started |
+| W3#13 | Create challenge/[slug]/layout.tsx (immersive, no nav) |  |  |  |  |  | not-started |
 
 ### Phase 3: AI Integration (W4)
 

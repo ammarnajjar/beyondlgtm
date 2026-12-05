@@ -359,8 +359,8 @@ Based on the answers to the above, here's my proposed P0 scope:
 8. Add loading states, error states, retry logic
 9. Mobile layout polish (touch targets, single-column flow)
 10. Install TanStack Query for session state management
-11. Create `/challenge/[slug]/page.tsx` route with `layouts/Challenge.tsx` wrapper (immersive, no nav)
-12. Create `layouts/Base.tsx` (header nav, footer)
+11. Create `/challenge/[slug]/page.tsx` route with `challenge/[slug]/layout.tsx` wrapper (immersive, no nav)
+12. Create `(auth)/` route group with shared `layout.tsx` (header nav, footer)
 
 **Deliverable:** User can play through Scenario #1 end-to-end with mock AI responses.
 
@@ -534,9 +534,11 @@ src/
   │   ├── MagicLinkForm.tsx           # Email input
   │   ├── DashboardProgress.tsx       # Progress bar + level grid
   │   └── PaywallModal.tsx            # Post-free-challenge CTA
-  ├── layouts/
-  │   ├── Base.tsx                    # Header nav, footer
-  │   └── Challenge.tsx               # Immersive (no nav during challenge)
+  ├── (auth)/
+  │   └── layout.tsx                  # Shared auth layout — Navbar + main wrapper
+  └── challenge/
+      └── [slug]/
+          └── layout.tsx              # Challenge layout — immersive, no nav (W3#13)
   ├── lib/
   │   ├── auth.ts                     # Better Auth config
   │   ├── db.ts                       # Drizzle/Turso helpers

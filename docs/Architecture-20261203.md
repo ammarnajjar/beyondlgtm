@@ -1265,9 +1265,11 @@ src/
   │   ├── MagicLinkForm.tsx                # Email input
   │   ├── DashboardProgress.tsx            # Progress bar + level grid
   │   └── PaywallModal.tsx                 # Post-free-challenge CTA
-  ├── layouts/
-  │   ├── Base.tsx                         # Header nav, footer
-  │   └── Challenge.tsx                    # Immersive (no nav during challenge)
+  ├── (auth)/
+  │   └── layout.tsx                       # Shared auth layout — Navbar + main wrapper
+  └── challenge/
+      └── [slug]/
+          └── layout.tsx                   # Challenge layout — immersive, no nav (W3#13)
   ├── lib/
   │   ├── auth.ts                          # Better Auth config
   │   ├── db.ts                            # Drizzle/Turso helpers
