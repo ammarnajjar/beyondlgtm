@@ -196,22 +196,25 @@ The local `.db` file is your development database. It's created by `turso db att
 
 ## Login (Magic Link)
 
-Auth uses Better Auth with magic links only — no passwords. In dev, email sending is disabled so you copy/paste the link from the terminal.
+Auth uses Better Auth with magic links only — no passwords. In dev, email sending is disabled and you bypass the link entirely with a direct dev-login endpoint.
 
-### Flow
+### Dev Flow (no email needed)
 
 1. Visit `/login` and enter your email
-2. Submit the form → `POST /api/auth/signin/magic-link` with `{ email }`
-3. Better Auth generates a token, writes it to `dev.db`
-4. `DEV_DISABLE_EMAIL=true` → `sendMagicLink` logs the full URL to the terminal:
+2. Submit the form → POST to `/api/auth/dev-login?email=you@example.com`
+3. Better Auth creates/looks up the user, sets an `httpOnly` session cookie
+4. Redirected to `/dashboard` — you are signed in
 
-   ```
-   Magic Link for you@example.com: http://localhost:3000/api/auth/callback/magic-link?token=xxx&email=you%40example.com
-   ```
+That's it. One click. No terminal, no copy/paste, no email.
 
-5. Copy the URL, paste in browser
-6. Better Auth validates the token, creates/looks up the user, sets an `httpOnly` cookie
-7. You are signed in on the next page load
+### Production Flow
+
+1. Visit `/login` and enter your email
+2. Submit the form → POST to `/api/auth/signin/magic-link` with `{ email }`
+3. Better Auth generates a token, sends email via Resend
+4. User clicks link in email
+5. Better Auth validates the token, creates/looks up the user, sets an `httpOnly` cookie
+6. User is signed in on the next page load
 
 ### Env Required
 
