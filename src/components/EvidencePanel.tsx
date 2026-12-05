@@ -29,7 +29,6 @@ const evidenceTypeLabel: Record<EvidenceItem["type"], string> = {
   deployment: "DEPLOY",
   chart: "CHART",
   note: "NOTE",
-  default: "DATA",
 };
 
 function formatContent(content: string): React.ReactNode {
@@ -69,7 +68,7 @@ export function EvidencePanel({ evidence }: { evidence: EvidenceItem[] }): React
       {evidence.map((item, index) => {
         const severity = (item.severity as Severity) ?? "info";
         const config = severityConfig[severity];
-        const typeLabel = evidenceTypeLabel[item.type] ?? evidenceTypeLabel.default;
+        const typeLabel = evidenceTypeLabel[item.type];
 
         return (
           <div

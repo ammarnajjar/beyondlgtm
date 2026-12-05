@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
@@ -920,13 +920,17 @@ describe("ChallengeRunner", () => {
     test("step dots are small circles (TC-1)", () => {
       render(<ChallengeRunner scenario={scenario} />);
       const dots = document.querySelectorAll("[aria-label='Step progress'] li");
-      dots.forEach((dot) => expect(dot).toHaveClass("size-2.5"));
+      for (const dot of dots) {
+        expect(dot).toHaveClass("size-2.5");
+      }
     });
 
     test("step dots have rounded-full class (TC-1)", () => {
       render(<ChallengeRunner scenario={scenario} />);
       const dots = document.querySelectorAll("[aria-label='Step progress'] li");
-      dots.forEach((dot) => expect(dot).toHaveClass("rounded-full"));
+      for (const dot of dots) {
+        expect(dot).toHaveClass("rounded-full");
+      }
     });
 
     test("header has justify-between layout (TC-1)", () => {
