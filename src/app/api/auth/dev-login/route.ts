@@ -9,7 +9,11 @@ import { db } from "@/lib/db";
 // Usage: GET /api/auth/dev-login?email=user@example.com
 // Guarded by NODE_ENV — not an env var, so it can't be accidentally enabled in production.
 export async function GET(request: Request) {
-  if (process.env.NODE_ENV !== "development") {
+  // Dev-only: bypass email, set session cookie directly.
+  // NODE_ENV is checked at runtime; TypeScript literal narrowing here
+  // would incorrectly flag the production check below as dead code.
+  const env = process.env.NODE_ENV as string;
+  if (env !== "development") {
     return NextResponse.json({ error: "Unavailable" }, { status: 404 });
   }
 

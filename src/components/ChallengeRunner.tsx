@@ -4,6 +4,10 @@ import { ChallengeResults } from "@/components/ChallengeResults";
 import { ChallengeStepView } from "@/components/ChallengeStepView";
 import type { Scenario, Step } from "@/lib/scenario-types";
 
+function _hasText(value: string | undefined | null): boolean {
+  return (value ?? "").trim().length > 0;
+}
+
 interface ChallengeRunnerProps {
   scenario: Scenario;
 }
@@ -48,7 +52,7 @@ export function ChallengeRunner({ scenario }: ChallengeRunnerProps): React.JSX.E
         const matchedChoice = s.choices?.find((c) => c.id === finalChoices[i]);
         const score = matchedChoice
           ? (matchedChoice.expected_score ?? 0)
-          : (finalAnalyses[i] ?? "").trim().length > 0
+          : _hasText(finalAnalyses[i])
             ? 10
             : 0;
         allFeedbacks[i] = {
@@ -64,7 +68,7 @@ export function ChallengeRunner({ scenario }: ChallengeRunnerProps): React.JSX.E
   const handleNext = useCallback(() => {
     const step = scenario.steps[currentStep];
     const hasChoice = step.choices && choices[currentStep] !== null;
-    const hasAnalysis = (analyses[currentStep] ?? "").trim().length > 0;
+    const hasAnalysis = _hasText(analyses[currentStep]);
 
     if (step.choices && step.analysis_prompt) {
       if (!hasChoice || !hasAnalysis) return;
@@ -94,12 +98,12 @@ export function ChallengeRunner({ scenario }: ChallengeRunnerProps): React.JSX.E
   const step = scenario.steps[currentStep];
   const navDisabled = (() => {
     if (step.choices && step.analysis_prompt) {
-      return !choices[currentStep] || !(analyses[currentStep] ?? "").trim().length;
+      return !choices[currentStep] || !_hasText(analyses[currentStep]);
     }
     if (step.choices) {
       return !choices[currentStep];
     }
-    return !(analyses[currentStep] ?? "").trim().length;
+    return !_hasText(analyses[currentStep]);
   })();
 
   if (showResults) {

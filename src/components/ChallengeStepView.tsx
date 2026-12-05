@@ -1,17 +1,10 @@
 import { AnalysisEditor } from "@/components/AnalysisEditor";
 import { ChoiceSelector } from "@/components/ChoiceSelector";
 import { EvidencePanel } from "@/components/EvidencePanel";
-import type { Choice } from "@/lib/scenario-types";
+import type { Step } from "@/lib/scenario-types";
 
 interface ChallengeStepViewProps {
-  step: {
-    title: string;
-    layer: string;
-    step_number: number;
-    evidence: { type: string; title: string; content: string }[];
-    choices?: Choice[];
-    analysis_prompt?: string;
-  };
+  step: Omit<Step, "ai_evaluation">;
   currentStep: number;
   choices: Record<number, string | null>;
   analyses: Record<number, string>;

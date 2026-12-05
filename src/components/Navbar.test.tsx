@@ -1,12 +1,25 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
+import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { usePathname, useRouter } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 
+function createMockRouter(): Partial<AppRouterInstance> {
+  return {
+    push: vi.fn(),
+    refresh: vi.fn(),
+    back: vi.fn(),
+    forward: vi.fn(),
+    replace: vi.fn(),
+    prefetch: vi.fn(),
+    bfcacheId: undefined,
+  };
+}
+
 vi.mock("next/navigation", () => ({
   usePathname: vi.fn<(this: void) => string>(),
-  useRouter: vi.fn<(this: void) => { push: vi.Mock; refresh: vi.Mock }>(),
+  useRouter: vi.fn<(this: void) => AppRouterInstance>(),
 }));
 
 function mockedPathname() {
@@ -72,9 +85,8 @@ describe("Navbar", () => {
   describe("Logout", () => {
     test("calls POST /api/auth/sign-out on logout click (TC-3)", async () => {
       mockedPathname().mockReturnValue("/dashboard");
-      const routerPush = vi.fn();
-      const routerRefresh = vi.fn();
-      mockedRouter().mockReturnValue({ push: routerPush, refresh: routerRefresh });
+      const router = createMockRouter();
+      mockedRouter().mockReturnValue(router as AppRouterInstance);
 
       const fetchSpy = vi.spyOn(window, "fetch");
       fetchSpy.mockResolvedValue({ ok: true } as Response);
@@ -84,16 +96,15 @@ describe("Navbar", () => {
 
       await waitFor(() => {
         expect(fetchSpy).toHaveBeenCalledWith("/api/auth/sign-out", { method: "POST" });
-        expect(routerPush).toHaveBeenCalledWith("/");
-        expect(routerRefresh).toHaveBeenCalled();
+        expect(router.push).toHaveBeenCalledWith("/");
+        expect(router.refresh).toHaveBeenCalled();
       });
     });
 
     test("redirects to home even on fetch failure (fire-and-forget)", async () => {
       mockedPathname().mockReturnValue("/");
-      const routerPush = vi.fn();
-      const routerRefresh = vi.fn();
-      mockedRouter().mockReturnValue({ push: routerPush, refresh: routerRefresh });
+      const router = createMockRouter();
+      mockedRouter().mockReturnValue(router as AppRouterInstance);
 
       const fetchSpy = vi.spyOn(window, "fetch");
       fetchSpy.mockRejectedValue(new Error("Network error"));
@@ -102,16 +113,15 @@ describe("Navbar", () => {
       fireEvent.click(screen.getByRole("button", { name: "Logout" }));
 
       await waitFor(() => {
-        expect(routerPush).toHaveBeenCalledWith("/");
-        expect(routerRefresh).toHaveBeenCalled();
+        expect(router.push).toHaveBeenCalledWith("/");
+        expect(router.refresh).toHaveBeenCalled();
       });
     });
 
     test("redirects to home even on non-200 response", async () => {
       mockedPathname().mockReturnValue("/");
-      const routerPush = vi.fn();
-      const routerRefresh = vi.fn();
-      mockedRouter().mockReturnValue({ push: routerPush, refresh: routerRefresh });
+      const router = createMockRouter();
+      mockedRouter().mockReturnValue(router as AppRouterInstance);
 
       const fetchSpy = vi.spyOn(window, "fetch");
       fetchSpy.mockResolvedValue({ ok: false, status: 500 } as Response);
@@ -120,16 +130,15 @@ describe("Navbar", () => {
       fireEvent.click(screen.getByRole("button", { name: "Logout" }));
 
       await waitFor(() => {
-        expect(routerPush).toHaveBeenCalledWith("/");
-        expect(routerRefresh).toHaveBeenCalled();
+        expect(router.push).toHaveBeenCalledWith("/");
+        expect(router.refresh).toHaveBeenCalled();
       });
     });
 
     test("double-click logout still redirects once (idempotent, TC-3)", async () => {
       mockedPathname().mockReturnValue("/");
-      const routerPush = vi.fn();
-      const routerRefresh = vi.fn();
-      mockedRouter().mockReturnValue({ push: routerPush, refresh: routerRefresh });
+      const router = createMockRouter();
+      mockedRouter().mockReturnValue(router as AppRouterInstance);
 
       const fetchSpy = vi.spyOn(window, "fetch");
       fetchSpy.mockResolvedValue({ ok: true } as Response);
@@ -139,8 +148,8 @@ describe("Navbar", () => {
       fireEvent.click(screen.getByRole("button", { name: "Logout" }));
 
       await waitFor(() => {
-        expect(routerPush).toHaveBeenCalledTimes(2);
-        expect(routerRefresh).toHaveBeenCalledTimes(2);
+        expect(router.push).toHaveBeenCalledTimes(2);
+        expect(router.refresh).toHaveBeenCalledTimes(2);
       });
     });
   });
