@@ -22,6 +22,7 @@ export function Login({ isDev: propIsDev, email: propEmail }: { isDev?: boolean;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return; // loading guard
     setError(null);
     setSuccess(null);
 

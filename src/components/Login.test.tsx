@@ -128,6 +128,20 @@ describe("Login", () => {
       });
     });
 
+    test("input cleared on successful submission (TC-2)", async () => {
+      const fetchSpy = vi.spyOn(window, "fetch");
+      fetchSpy.mockResolvedValue({ ok: true } as Response);
+
+      renderLogin({ isDev: false, email: "user@example.com" });
+      const form = document.querySelector("form");
+      fireEvent.submit(form);
+
+      await waitFor(() => {
+        const input = document.querySelector('input[type="email"]');
+        expect(input?.getAttribute("value")).toBe("");
+      });
+    });
+
     test("shows error message on prod fetch failure with server message", async () => {
       const fetchSpy = vi.spyOn(window, "fetch");
       fetchSpy.mockResolvedValue({
@@ -141,6 +155,18 @@ describe("Login", () => {
 
       await waitFor(() => {
         expect(screen.getByRole("alert").textContent).toBe("Service unavailable");
+      });
+    });
+
+    test("shows Network error on fetch exception (TC-9)", async () => {
+      const fetchSpy = vi.spyOn(window, "fetch");
+      fetchSpy.mockRejectedValue(new Error("Network error"));
+
+      const { container } = renderLogin({ isDev: false, email: "user@example.com" });
+      submitForm(container);
+
+      await waitFor(() => {
+        expect(screen.getByRole("alert")).toHaveTextContent("Network error");
       });
     });
   });
@@ -209,6 +235,23 @@ describe("Login", () => {
   });
 
   describe("Loading state", () => {
+    test("loading guard prevents duplicate submission (TC-8)", async () => {
+      const fetchSpy = vi.spyOn(window, "fetch");
+      fetchSpy.mockReturnValue(new Promise(() => {}));
+
+      const { container } = renderLogin({ isDev: true, email: "user@example.com" });
+      const form = container.querySelector("form");
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+
+      await waitFor(() => {
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+      });
+
+      fetchSpy.mockRestore();
+    });
+
     test("button is disabled during loading", async () => {
       const fetchSpy = vi.spyOn(window, "fetch");
       fetchSpy.mockReturnValue(new Promise(() => {}));
@@ -300,6 +343,17 @@ describe("Login", () => {
       renderLogin({ isDev: false });
       const btn = document.querySelector("button");
       expect(btn).toHaveClass("w-full");
+    });
+
+    test("XSS: script tag in email renders as escaped text, not HTML (TC-13)", () => {
+      const malicious = "<script>alert(1)</script>";
+      renderLogin({ isDev: false, email: malicious });
+
+      // Should not appear as HTML — React auto-escapes
+      expect(screen.queryByRole("img", { name: "alert(1)" })).toBeNull();
+      // The input value contains the raw text (React escapes in input.value)
+      const input = document.querySelector('input[type="email"]');
+      expect(input?.getAttribute("value")).toBe(malicious);
     });
   });
 });
