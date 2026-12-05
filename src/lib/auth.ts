@@ -27,7 +27,7 @@ export const auth = betterAuth({
       email: string;
       url: string;
       token: string;
-    }) => {
+    }): Promise<void> => {
       if (isDev) {
         console.log(`Magic Link for ${email}: ${url}`);
         return;

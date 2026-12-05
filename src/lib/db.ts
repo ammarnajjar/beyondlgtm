@@ -5,7 +5,7 @@ let _client: ReturnType<typeof createClient>;
 let _db: ReturnType<typeof drizzle>;
 let _initializing = false;
 
-function getClient() {
+function getClient(): ReturnType<typeof createClient> {
   if (!_client) {
     const url = process.env.DATABASE_URL || "libsql://file:./dev.db";
     _client = createClient({ url });
@@ -13,7 +13,7 @@ function getClient() {
   return _client;
 }
 
-function getDb() {
+function getDb(): ReturnType<typeof drizzle> {
   if (!_initializing && !_db) {
     _initializing = true;
     _db = drizzle(getClient());

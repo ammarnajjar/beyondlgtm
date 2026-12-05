@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
-export function Navbar() {
-  async function handleSignOut() {
+export function Navbar(): React.JSX.Element {
+  async function handleSignOut(): Promise<void> {
     // TODO: sign-out failure leaves stale cookie (redirect is fire-and-forget)
     await fetch("/api/auth/sign-out", { method: "POST" }).catch(() => {
       // ignore — redirect happens regardless
