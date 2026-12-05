@@ -21,7 +21,10 @@ export function DashboardContent() {
 
   useEffect(() => {
     fetch("/api/auth/get-session")
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) return null;
+        return r.json();
+      })
       .then((data) => {
         setSession(data);
         setLoading(false);

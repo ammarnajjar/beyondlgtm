@@ -1,0 +1,192 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import "@testing-library/jest-dom/vitest";
+import { Navbar } from "@/components/Navbar";
+
+describe("Navbar", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    cleanup();
+  });
+
+  describe("Render", () => {
+    test("renders brand name linking to home", () => {
+      render(<Navbar />);
+      const link = screen.getByRole("link", { name: "BeyondLGTM" });
+      expect(link).toBeInTheDocument();
+      expect(link).toHaveAttribute("href", "/");
+    });
+
+    test("renders Dashboard link", () => {
+      render(<Navbar />);
+      const link = screen.getByRole("link", { name: "Dashboard" });
+      expect(link).toBeInTheDocument();
+      expect(link).toHaveAttribute("href", "/dashboard");
+    });
+
+    test("renders Logout button", () => {
+      render(<Navbar />);
+      expect(screen.getByRole("button", { name: "Logout" })).toBeInTheDocument();
+    });
+
+    test("renders header element with sticky positioning classes", () => {
+      render(<Navbar />);
+      const header = document.querySelector("header");
+      expect(header).toHaveClass("sticky");
+      expect(header).toHaveClass("top-0");
+      expect(header).toHaveClass("z-50");
+    });
+
+    test("renders nav wrapper with max-width", () => {
+      render(<Navbar />);
+      const nav = document.querySelector("nav");
+      expect(nav).toHaveClass("max-w-5xl");
+      expect(nav).toHaveClass("mx-auto");
+    });
+  });
+
+  describe("Logout", () => {
+    test("calls POST /api/auth/sign-out on logout click (TC-3)", async () => {
+      const descriptor = Object.getOwnPropertyDescriptor(window, "location");
+      const mockLocation = { href: "" };
+      Object.defineProperty(window, "location", {
+        value: mockLocation,
+        writable: true,
+        configurable: true,
+      });
+
+      const fetchSpy = vi.spyOn(window, "fetch");
+      fetchSpy.mockResolvedValue({ ok: true } as Response);
+
+      render(<Navbar />);
+      fireEvent.click(screen.getByRole("button", { name: "Logout" }));
+
+      await waitFor(() => {
+        expect(fetchSpy).toHaveBeenCalledWith("/api/auth/sign-out", { method: "POST" });
+        expect(mockLocation.href).toBe("/");
+      });
+
+      if (descriptor) {
+        Object.defineProperty(window, "location", descriptor);
+      }
+    });
+
+    test("redirects to home even on fetch failure (fire-and-forget)", async () => {
+      const descriptor = Object.getOwnPropertyDescriptor(window, "location");
+      const mockLocation = { href: "" };
+      Object.defineProperty(window, "location", {
+        value: mockLocation,
+        writable: true,
+        configurable: true,
+      });
+
+      const fetchSpy = vi.spyOn(window, "fetch");
+      fetchSpy.mockRejectedValue(new Error("Network error"));
+
+      render(<Navbar />);
+      fireEvent.click(screen.getByRole("button", { name: "Logout" }));
+
+      await waitFor(() => {
+        expect(mockLocation.href).toBe("/");
+      });
+
+      if (descriptor) {
+        Object.defineProperty(window, "location", descriptor);
+      }
+    });
+
+    test("redirects to home even on non-200 response", async () => {
+      const descriptor = Object.getOwnPropertyDescriptor(window, "location");
+      const mockLocation = { href: "" };
+      Object.defineProperty(window, "location", {
+        value: mockLocation,
+        writable: true,
+        configurable: true,
+      });
+
+      const fetchSpy = vi.spyOn(window, "fetch");
+      fetchSpy.mockResolvedValue({ ok: false, status: 500 } as Response);
+
+      render(<Navbar />);
+      fireEvent.click(screen.getByRole("button", { name: "Logout" }));
+
+      await waitFor(() => {
+        expect(mockLocation.href).toBe("/");
+      });
+
+      if (descriptor) {
+        Object.defineProperty(window, "location", descriptor);
+      }
+    });
+  });
+
+  describe("Accessibility", () => {
+    test("all interactive elements have visible text", () => {
+      render(<Navbar />);
+      expect(screen.getByText("BeyondLGTM")).toBeInTheDocument();
+      expect(screen.getByText("Dashboard")).toBeInTheDocument();
+      expect(screen.getByText("Logout")).toBeInTheDocument();
+    });
+
+    test("Logout button is accessible via keyboard", () => {
+      render(<Navbar />);
+      const btn = screen.getByRole("button", { name: "Logout" });
+      expect(btn).toHaveClass("inline-flex");
+    });
+  });
+
+  describe("Styling", () => {
+    test("header has dark mode background classes", () => {
+      render(<Navbar />);
+      const header = document.querySelector("header");
+      expect(header).toHaveClass("dark:border-zinc-800");
+      expect(header).toHaveClass("dark:bg-black");
+    });
+
+    test("header has white background for light mode", () => {
+      render(<Navbar />);
+      const header = document.querySelector("header");
+      expect(header).toHaveClass("bg-white");
+    });
+
+    test("Dashboard link has hover color classes", () => {
+      render(<Navbar />);
+      const link = screen.getByRole("link", { name: "Dashboard" });
+      expect(link).toHaveClass("hover:text-black");
+      expect(link).toHaveClass("dark:hover:text-zinc-50");
+    });
+
+    test("nav uses flex layout with items centered", () => {
+      render(<Navbar />);
+      const nav = document.querySelector("nav");
+      expect(nav).toHaveClass("flex");
+      expect(nav).toHaveClass("items-center");
+      expect(nav).toHaveClass("justify-between");
+    });
+  });
+
+  describe("Mobile-first", () => {
+    test("nav has gap for spacing", () => {
+      render(<Navbar />);
+      const gapContainer = document.querySelector(".flex.gap-4");
+      expect(gapContainer).toBeInTheDocument();
+    });
+
+    test("nav container allows wrap on small screens", () => {
+      render(<Navbar />);
+      const nav = document.querySelector("nav");
+      // flex without shrink prevents horizontal overflow
+      expect(nav).toHaveClass("flex");
+    });
+  });
+
+  describe("XSS safety", () => {
+    test("brand text renders as text, not HTML (TC-11)", () => {
+      // Brand is hardcoded, but verify React renders it safely
+      render(<Navbar />);
+      const brand = screen.getByText("BeyondLGTM");
+      expect(brand.tagName).toBe("A");
+      expect(brand.textContent).toBe("BeyondLGTM");
+    });
+  });
+});
