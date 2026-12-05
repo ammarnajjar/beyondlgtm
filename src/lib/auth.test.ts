@@ -15,20 +15,15 @@ describe("getTrustedOrigins", () => {
     expect(getTrustedOrigins()).toEqual(["https://app.beyondlgtm.com"]);
   });
 
-  test("returns empty array when BETTER_AUTH_URL is empty", async () => {
+  test("returns localhost fallback when BETTER_AUTH_URL is empty", async () => {
     process.env.BETTER_AUTH_URL = "";
     const { getTrustedOrigins } = await import("../lib/auth");
-    expect(getTrustedOrigins()).toEqual([]);
+    expect(getTrustedOrigins()).toEqual(["http://localhost:3000"]);
   });
 
-  test("returns empty array when BETTER_AUTH_URL is undefined", async () => {
+  test("returns localhost fallback when BETTER_AUTH_URL is undefined", async () => {
     delete process.env.BETTER_AUTH_URL;
     const { getTrustedOrigins } = await import("../lib/auth");
-    expect(getTrustedOrigins()).toEqual([]);
-  });
-
-  test("returns empty array when BETTER_AUTH_URL is unset", async () => {
-    const { getTrustedOrigins } = await import("../lib/auth");
-    expect(getTrustedOrigins()).toEqual([]);
+    expect(getTrustedOrigins()).toEqual(["http://localhost:3000"]);
   });
 });

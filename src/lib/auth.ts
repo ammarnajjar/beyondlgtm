@@ -6,7 +6,9 @@ const isDev = process.env.DEV_DISABLE_EMAIL === "true";
 
 export function getTrustedOrigins(): string[] {
   const url = process.env.BETTER_AUTH_URL;
-  return url ? [url] : [];
+  if (url) return [url];
+  // Dev fallback — Better Auth throws 500 if trustedOrigins is empty and origin doesn't match
+  return ["http://localhost:3000"];
 }
 
 export const auth = betterAuth({
