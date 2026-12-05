@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "./db";
+import { user, session, account, verification } from "@/drizzle/schema";
 
 const isDev = process.env.DEV_DISABLE_EMAIL === "true";
 
@@ -12,7 +13,10 @@ export function getTrustedOrigins(): string[] {
 }
 
 export const auth = betterAuth({
-  database: drizzleAdapter(db, { provider: "sqlite" }),
+  database: drizzleAdapter(db, {
+    provider: "sqlite",
+    schema: { user, session, account, verification },
+  }),
   secret: process.env.BETTER_AUTH_SECRET,
   emailAndPassword: { enabled: false },
   trustedOrigins: getTrustedOrigins(),

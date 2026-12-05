@@ -245,6 +245,14 @@ If AI evaluation fails (timeout, rate limit, malformed JSON):
 7. **When in doubt, ask** - this doc captures deliberate decisions. If a choice conflicts with it, flag it.
 8. **NEVER use em dashes (—)** - Use proper punctuation: periods, semicolons, commas, or parentheses. Rewrite the sentence if needed.
 
+## Tooling Convention
+
+- **Search files:** use `fd` (not `find`)
+- **Search text/regex:** use `rg` (not `grep`)
+- **Linter:** Biome only — no ESLint
+- **Tests:** `bun run test` (Vitest)
+- **Build:** `bun run build`
+
 ## Formatting Rules
 
 - **NEVER use em dashes (—).** Use proper punctuation: periods, semicolons, commas, or parentheses. Rewrite if needed.

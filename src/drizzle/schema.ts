@@ -210,3 +210,12 @@ export const authAccountRelations = relations(authAccount, ({ one }) => ({
     references: [authUser.id],
   }),
 }));
+
+// ── Better Auth adapter aliases ────────────────────────────────────────
+// The drizzle adapter introspects schema by export key name. Better Auth
+// expects exactly "user", "session", "account", "verification". Aliasing
+// our prefixed exports so the adapter can find them.
+export const user = authUser;
+export const session = authSession;
+export const account = authAccount;
+export const verification = authVerification;
