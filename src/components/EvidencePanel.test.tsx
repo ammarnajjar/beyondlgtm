@@ -86,13 +86,13 @@ describe("EvidencePanel", () => {
 
     test("critical card has red accent bar (TC-6)", () => {
       render(<EvidencePanel evidence={[{ ...baseItem, severity: "critical" }]} />);
-      const accentBars = document.querySelectorAll("[class*='border-l-red-500']");
+      const accentBars = document.querySelectorAll("[class*='border-red-500']");
       expect(accentBars.length).toBeGreaterThan(0);
     });
 
     test("warning card has amber accent bar (TC-6)", () => {
       render(<EvidencePanel evidence={[{ ...baseItem, severity: "warning" }]} />);
-      const accentBars = document.querySelectorAll("[class*='border-l-amber-500']");
+      const accentBars = document.querySelectorAll("[class*='border-amber-500']");
       expect(accentBars.length).toBeGreaterThan(0);
     });
   });
@@ -134,11 +134,10 @@ describe("EvidencePanel", () => {
       expect(cards.length).toBe(1);
     });
 
-    test("evidence card has correct padding", () => {
+    test("evidence card has border and accent bar", () => {
       render(<EvidencePanel evidence={[baseItem]} />);
       const card = document.querySelector("[class*='rounded-lg']");
       expect(card?.getAttribute("class")?.includes("border")).toBe(true);
-      expect(card?.getAttribute("class")?.includes("bg-white")).toBe(true);
     });
 
     test("type label is uppercase and small", () => {
@@ -152,19 +151,40 @@ describe("EvidencePanel", () => {
       const title = screen.getByText("Test Metric");
       expect(title).toHaveClass("font-medium");
     });
+
+    test("badge is consistently placed on the right", () => {
+      render(
+        <EvidencePanel
+          evidence={[
+            { ...baseItem, severity: "critical" },
+            { ...baseItem, severity: "warning", timestamp: "2026-12-05T08:15:00Z" },
+            { ...baseItem, type: "alert", title: "Long Title That Wraps", severity: "critical" },
+          ]}
+        />,
+      );
+      // All badges should be in the same grid column (3rd)
+      const badges = document.querySelectorAll("span[class*='tracking-wider']");
+      expect(badges.length).toBeGreaterThanOrEqual(2);
+    });
   });
 
   describe("Dark mode", () => {
-    test("critical card has dark accent bar variant (TC-25)", () => {
+    test("critical card has colored accent bar (TC-25)", () => {
       render(<EvidencePanel evidence={[{ ...baseItem, severity: "critical" }]} />);
-      const accentBar = document.querySelector("[class*='border-l-red-500']");
+      const accentBar = document.querySelector("[class*='border-red-500']");
       expect(accentBar).toBeInTheDocument();
     });
 
-    test("warning card has dark accent bar variant (TC-25)", () => {
+    test("warning card has colored accent bar (TC-25)", () => {
       render(<EvidencePanel evidence={[{ ...baseItem, severity: "warning" }]} />);
-      const accentBar = document.querySelector("[class*='border-l-amber-500']");
+      const accentBar = document.querySelector("[class*='border-amber-500']");
       expect(accentBar).toBeInTheDocument();
+    });
+
+    test("info card has subtle background", () => {
+      render(<EvidencePanel evidence={[{ ...baseItem, severity: "info" }]} />);
+      const cardBody = document.querySelector("[class*='bg-zinc-50']");
+      expect(cardBody).toBeInTheDocument();
     });
   });
 

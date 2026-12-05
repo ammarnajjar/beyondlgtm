@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "vitest";
 import { validateScenarios } from "./validate-scenarios";
 import fs from "node:fs";
 import path from "node:path";

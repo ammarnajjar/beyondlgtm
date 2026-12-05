@@ -4,27 +4,23 @@ import type { EvidenceItem } from "@/lib/scenario-types";
 
 type Severity = "critical" | "warning" | "info";
 
-const severityConfig: Record<Severity, { bg: string; text: string; border: string; dot: string }> =
-  {
-    critical: {
-      bg: "bg-red-50 dark:bg-red-950/10",
-      text: "text-red-700 dark:text-red-400",
-      border: "border-l-red-500",
-      dot: "bg-red-500",
-    },
-    warning: {
-      bg: "bg-amber-50 dark:bg-amber-950/10",
-      text: "text-amber-700 dark:text-amber-400",
-      border: "border-l-amber-500",
-      dot: "bg-amber-500",
-    },
-    info: {
-      bg: "bg-zinc-50 dark:bg-zinc-800/50",
-      text: "text-zinc-600 dark:text-zinc-400",
-      border: "border-l-zinc-400",
-      dot: "bg-zinc-400",
-    },
-  };
+const severityConfig: Record<Severity, { border: string; bg: string; text: string }> = {
+  critical: {
+    bg: "bg-red-50 dark:bg-red-950/30",
+    border: "border-red-500",
+    text: "text-red-700 dark:text-red-400",
+  },
+  warning: {
+    bg: "bg-amber-50 dark:bg-amber-950/30",
+    border: "border-amber-500",
+    text: "text-amber-700 dark:text-amber-400",
+  },
+  info: {
+    bg: "bg-zinc-50 dark:bg-zinc-800/50",
+    border: "border-zinc-400",
+    text: "text-zinc-600 dark:text-zinc-400",
+  },
+};
 
 const evidenceTypeLabel: Record<EvidenceItem["type"], string> = {
   metric: "METRIC",
@@ -60,9 +56,8 @@ function formatContent(content: string): React.ReactNode {
 function Badge({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wider ${className}`}
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-current opacity-60" />
       {children}
     </span>
   );
@@ -79,33 +74,34 @@ export function EvidencePanel({ evidence }: { evidence: EvidenceItem[] }): React
         return (
           <div
             key={`${item.type}-${index}`}
-            className={`overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900/60`}
+            className={`overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700`}
           >
-            {/* Accent bar */}
-            <div className={`h-1 w-full ${config.border}`} />
+            {/* Top accent bar */}
+            <div className={`h-1.5 w-full ${config.border}`} />
 
-            {/* Header row - fixed layout */}
-            <div className="flex items-center justify-between px-3 pt-2.5 pb-1">
-              <div className="flex items-center gap-2">
+            {/* Card body with severity background */}
+            <div className={config.bg}>
+              {/* Header - grid for consistent badge placement */}
+              <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2 px-3 pt-3 pb-1">
                 <span className={`text-xs font-bold uppercase tracking-wider ${config.text}`}>
                   {typeLabel}
                 </span>
-                <span className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                <span className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate">
                   {item.title}
                 </span>
+                <div className="flex items-center justify-end gap-2">
+                  {item.severity && item.severity !== "info" && (
+                    <Badge className={config.text}>{item.severity}</Badge>
+                  )}
+                  {item.timestamp && (
+                    <span className="text-[11px] text-zinc-400 tabular-nums">{item.timestamp}</span>
+                  )}
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                {item.severity && item.severity !== "info" && (
-                  <Badge className={config.text}>{item.severity}</Badge>
-                )}
-                {item.timestamp && (
-                  <span className="text-[11px] text-zinc-400 tabular-nums">{item.timestamp}</span>
-                )}
-              </div>
-            </div>
 
-            {/* Content */}
-            <div className="px-3 pb-2.5 pt-0">{formatContent(item.content)}</div>
+              {/* Content */}
+              <div className="px-3 pb-3 pt-0">{formatContent(item.content)}</div>
+            </div>
           </div>
         );
       })}
