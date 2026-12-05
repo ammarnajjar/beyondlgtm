@@ -21,7 +21,7 @@ export function DashboardContent() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/auth/get-session")
+    fetch("/api/auth/get-session", { credentials: "include" })
       .then((r) => {
         if (!r.ok) return null;
         return r.json();

@@ -7,7 +7,7 @@ let _initializing = false;
 
 function getClient(): ReturnType<typeof createClient> {
   if (!_client) {
-    const url = process.env.DATABASE_URL || "libsql://file:./dev.db";
+    let url = process.env.DATABASE_URL || "file:./dev.db";
     _client = createClient({ url });
   }
   return _client;

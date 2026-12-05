@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { authSession, authUser } from "@/drizzle/schema";
 import { db } from "@/lib/db";
+import { signCookieValue } from "@/lib/cookie-signing";
 
 // Dev-only: bypass email, set session cookie directly.
 // Usage: GET /api/auth/dev-login?email=user@example.com
@@ -50,8 +51,12 @@ export async function GET(request: Request) {
     updatedAt: now,
   });
 
+  // Generate Better Auth signed session cookie (HMAC-SHA256)
+  const secret = process.env.BETTER_AUTH_SECRET || "dev-secret-change-me-in-production";
+  const cookieValue = await signCookieValue(token, secret);
+
   const cookieStore = await cookies();
-  cookieStore.set("better-auth.session_token", token, {
+  cookieStore.set("better-auth.session_token", cookieValue, {
     httpOnly: true,
     secure: false,
     sameSite: "lax",
