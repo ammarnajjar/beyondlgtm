@@ -1,15 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { LoginContext } from "@/components/Login";
 
 export function IsDevProvider({ children }: { children: React.ReactNode }) {
-  const [isDev, setIsDev] = useState(false);
-
-  useEffect(() => {
-    const hostname = window.location.hostname;
-    setIsDev(hostname === "localhost" || hostname === "127.0.0.1");
-  }, []);
+  const [isDev] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+  });
 
   return <LoginContext value={{ isDev }}>{children}</LoginContext>;
 }
