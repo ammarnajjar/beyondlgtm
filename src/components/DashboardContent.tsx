@@ -20,19 +20,25 @@ export function DashboardContent() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
     fetch("/api/auth/get-session")
       .then((r) => {
         if (!r.ok) return null;
         return r.json();
       })
       .then((data) => {
+        if (cancelled) return;
         setSession(data);
         setLoading(false);
       })
       .catch(() => {
+        if (cancelled) return;
         setSession(null);
         setLoading(false);
       });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (loading) {
@@ -45,7 +51,7 @@ export function DashboardContent() {
         <p className="text-base text-zinc-600 dark:text-zinc-400">Sign in to view your progress</p>
         <a
           href="/login"
-          className="inline-flex h-12 items-center justify-center rounded-lg bg-zinc-900 px-4 text-sm font-medium text-zinc-50 hover:bg-zinc-900/90 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-50/90"
+          className="inline-flex h-12 w-full items-center justify-center rounded-lg bg-zinc-900 px-4 text-sm font-medium text-zinc-50 hover:bg-zinc-900/90 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-50/90"
         >
           Sign in
         </a>
@@ -56,7 +62,7 @@ export function DashboardContent() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-xl font-bold text-black dark:text-zinc-50">
-        Welcome, {session.user.name}
+        Welcome, {session.user.name ?? "User"}
       </h1>
       <p className="text-base text-zinc-600 dark:text-zinc-400">
         No progress yet. Play a challenge to get started.

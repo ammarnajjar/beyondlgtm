@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 export function Navbar(): React.JSX.Element {
-  async function handleSignOut(): Promise<void> {
+  function handleSignOut(): void {
     // Fire-and-forget — don't await, user gets redirected immediately
     fetch("/api/auth/sign-out", { method: "POST" }).catch(() => {
       // ignore — redirect happens regardless
@@ -25,7 +25,7 @@ export function Navbar(): React.JSX.Element {
           >
             Dashboard
           </Link>
-          <Button variant="ghost" size="sm" className="h-11" onClick={handleSignOut}>
+          <Button variant="ghost" className="h-11" onClick={handleSignOut}>
             Logout
           </Button>
         </div>
