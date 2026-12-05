@@ -30,20 +30,20 @@ export function Login({ isDev: propIsDev, email: propEmail }: { isDev?: boolean;
       return;
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      setError("Enter a valid email address");
-      return;
-    }
-
     setLoading(true);
 
     try {
       if (isDev) {
-        // Dev: bypass email, set session cookie directly
+        // Dev: bypass email format validation, set session cookie directly
         // dev-login is GET and returns 302 redirect; fetch follows it silently
         await fetch(`/api/auth/dev-login?email=${encodeURIComponent(email)}`);
         window.location.href = "/dashboard";
+      }
+
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        setError("Enter a valid email address");
+        return;
       } else {
         // Prod: POST to Better Auth magic-link endpoint
         const resp = await fetch("/api/auth/signin/magic-link", {

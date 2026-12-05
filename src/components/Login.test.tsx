@@ -25,10 +25,12 @@ describe("Login", () => {
 
   describe("Dev flow", () => {
     test("calls dev-login endpoint and redirects to dashboard", async () => {
+      const descriptor = Object.getOwnPropertyDescriptor(window, "location");
       const mockLocation = { href: "" };
       Object.defineProperty(window, "location", {
         value: mockLocation,
         writable: true,
+        configurable: true,
       });
 
       const fetchSpy = vi.spyOn(window, "fetch");
@@ -41,13 +43,19 @@ describe("Login", () => {
         expect(fetchSpy).toHaveBeenCalledWith("/api/auth/dev-login?email=user%40example.com");
         expect(mockLocation.href).toBe("/dashboard");
       });
+
+      if (descriptor) {
+        Object.defineProperty(window, "location", descriptor);
+      }
     });
 
     test("dev flow does not throw on 302 redirect response", async () => {
+      const descriptor = Object.getOwnPropertyDescriptor(window, "location");
       const mockLocation = { href: "" };
       Object.defineProperty(window, "location", {
         value: mockLocation,
         writable: true,
+        configurable: true,
       });
 
       const fetchSpy = vi.spyOn(window, "fetch");
@@ -59,6 +67,34 @@ describe("Login", () => {
       await waitFor(() => {
         expect(mockLocation.href).toBe("/dashboard");
       });
+
+      if (descriptor) {
+        Object.defineProperty(window, "location", descriptor);
+      }
+    });
+
+    test("dev flow accepts invalid email and still redirects", async () => {
+      const descriptor = Object.getOwnPropertyDescriptor(window, "location");
+      const mockLocation = { href: "" };
+      Object.defineProperty(window, "location", {
+        value: mockLocation,
+        writable: true,
+        configurable: true,
+      });
+
+      const fetchSpy = vi.spyOn(window, "fetch");
+      fetchSpy.mockResolvedValue({ ok: true } as Response);
+
+      const { container } = renderLogin({ isDev: true, email: "not-valid" });
+      submitForm(container);
+
+      await waitFor(() => {
+        expect(mockLocation.href).toBe("/dashboard");
+      });
+
+      if (descriptor) {
+        Object.defineProperty(window, "location", descriptor);
+      }
     });
   });
 
@@ -128,6 +164,51 @@ describe("Login", () => {
       });
     });
 
+    test("accepts email with +tag", async () => {
+      const fetchSpy = vi.spyOn(window, "fetch");
+      fetchSpy.mockResolvedValue({ ok: true } as Response);
+
+      const { container } = renderLogin({ isDev: false, email: "user+tag@example.com" });
+      submitForm(container);
+
+      await waitFor(() => {
+        expect(fetchSpy).toHaveBeenCalledWith("/api/auth/signin/magic-link", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: "user+tag@example.com" }),
+          credentials: "include",
+        });
+      });
+    });
+
+    test("accepts email with dots in local part", async () => {
+      const fetchSpy = vi.spyOn(window, "fetch");
+      fetchSpy.mockResolvedValue({ ok: true } as Response);
+
+      const { container } = renderLogin({ isDev: false, email: "first.last@example.com" });
+      submitForm(container);
+
+      await waitFor(() => {
+        expect(fetchSpy).toHaveBeenCalledWith("/api/auth/signin/magic-link", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: "first.last@example.com" }),
+          credentials: "include",
+        });
+      });
+    });
+
+    test("rejects email without dot in domain", async () => {
+      const { container } = renderLogin({ isDev: false, email: "user@domain" });
+      submitForm(container);
+
+      await waitFor(() => {
+        expect(screen.getByRole("alert")).toHaveTextContent("Enter a valid email address");
+      });
+    });
+  });
+
+  describe("Loading state", () => {
     test("button is disabled during loading", async () => {
       const fetchSpy = vi.spyOn(window, "fetch");
       fetchSpy.mockReturnValue(new Promise(() => {}));
@@ -156,6 +237,44 @@ describe("Login", () => {
       });
 
       fetchSpy.mockRestore();
+    });
+  });
+
+  describe("State clearing", () => {
+    test("error clears on new submit", async () => {
+      const { container } = renderLogin({ isDev: false, email: "bad" });
+      submitForm(container);
+
+      await waitFor(() => {
+        expect(screen.getByRole("alert")).toHaveTextContent("Enter a valid email address");
+      });
+
+      const fetchSpy = vi.spyOn(window, "fetch");
+      fetchSpy.mockResolvedValue({ ok: true } as Response);
+
+      cleanup();
+      renderLogin({ isDev: false, email: "good@example.com" });
+      const form = document.querySelector("form");
+      fireEvent.submit(form);
+
+      await waitFor(() => {
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        expect(screen.getByText("Check your email for the sign-in link.")).not.toBeNull();
+      });
+    });
+
+    test("error cleared on successful submit", async () => {
+      const fetchSpy = vi.spyOn(window, "fetch");
+      fetchSpy.mockResolvedValue({ ok: true } as Response);
+
+      renderLogin({ isDev: false, email: "valid@example.com" });
+      const form = document.querySelector("form");
+      fireEvent.submit(form);
+
+      await waitFor(() => {
+        expect(screen.getByText("Check your email for the sign-in link.")).not.toBeNull();
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      });
     });
   });
 
