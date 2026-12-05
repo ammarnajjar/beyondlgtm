@@ -4,8 +4,8 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "[ -f scripts/validate-scenarios.ts ] && bun scripts/validate-scenarios.ts; next build",
+    "dev": "bun scripts/seed-scenarios.ts; next dev",
+    "build": "bun scripts/validate-scenarios.ts && next build",
     "start": "next start",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
@@ -13,7 +13,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "prepare": "simple-git-hooks",
-    "ci": "biome check . && vitest run --pass-with-no-tests && bun run test:e2e && [ -f scripts/validate-scenarios.ts ] && bun scripts/validate-scenarios.ts; next build"
+    "ci": "biome check . && vitest run --pass-with-no-tests && bun run test:e2e && bun scripts/validate-scenarios.ts && next build"
   },
   "simple-git-hooks": {
     "pre-commit": "npx lint-staged"
