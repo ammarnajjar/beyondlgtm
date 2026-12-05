@@ -243,10 +243,11 @@ If AI evaluation fails (timeout, rate limit, malformed JSON):
 5. **Keep it simple** - solo founder, 15hrs/week. No over-engineering.
 6. **AI is a side concern** - not the core product. Auth and challenge runner are higher priority.
 7. **When in doubt, ask** - this doc captures deliberate decisions. If a choice conflicts with it, flag it.
+8. **NEVER use em dashes (—)** - Use proper punctuation: periods, semicolons, commas, or parentheses. Rewrite the sentence if needed.
 
 ## Formatting Rules
 
-- **No em dashes (—) anywhere.** Use dash (single hyphen + space) or restructure the sentence.
+- **NEVER use em dashes (—).** Use proper punctuation: periods, semicolons, commas, or parentheses. Rewrite if needed.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
