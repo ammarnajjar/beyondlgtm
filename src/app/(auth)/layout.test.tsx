@@ -1,0 +1,40 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, test } from "vitest";
+import "@testing-library/jest-dom/vitest";
+import DashboardPage from "./dashboard/page";
+import AuthLayout from "./layout";
+
+describe("AuthLayout", () => {
+  test("renders Navbar", () => {
+    render(
+      <AuthLayout>
+        <DashboardPage />
+      </AuthLayout>,
+    );
+    expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Logout" })).toBeInTheDocument();
+  });
+
+  test("renders children inside <main> element", () => {
+    render(
+      <AuthLayout>
+        <DashboardPage />
+      </AuthLayout>,
+    );
+    expect(document.querySelector("main")).toBeInTheDocument();
+    expect(document.querySelector("main")).toHaveClass("flex");
+    expect(document.querySelector("main")).toHaveClass("flex-1");
+    expect(document.querySelector("main")).toHaveClass("bg-zinc-50");
+    expect(document.querySelector("main")).toHaveClass("dark:bg-black");
+  });
+
+  test("renders DashboardContent inside layout wrapper", () => {
+    render(
+      <AuthLayout>
+        <DashboardPage />
+      </AuthLayout>,
+    );
+    expect(screen.getByText("Loading...")).toBeInTheDocument();
+    expect(document.querySelector(".max-w-md")).toBeInTheDocument();
+  });
+});
