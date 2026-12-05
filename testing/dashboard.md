@@ -69,6 +69,27 @@
 
 ---
 
+### TC-3b: Navbar shows Login link for unauthenticated users
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Open /dashboard without login | Navbar visible at top |
+| 2 | | "Login" link present in navbar, points to `/login` |
+| 3 | | No "Logout" button visible |
+| 4 | Click "Login" link | Redirects to /login |
+
+| Step | Action | Expected Result |
+|------|--------|-----------------|
+| 1 | Open /dashboard with active session | Navbar visible at top |
+| 2 | | "Logout" button visible in navbar |
+| 3 | | No "Login" link visible |
+
+**Implementation note**: Navbar performs client-side `fetch("/api/auth/get-session", { credentials: "include" })` on mount. Authenticated response → shows Logout button. Non-200 response → shows Login link. Loading state renders a skeleton placeholder during session check.
+
+**E2E selector hint**: `a[href="/login"]:has-text("Login")`, `button:has-text("Logout")`, `nav a:has-text("Dashboard")`
+
+---
+
 ### TC-4: Navbar logo links to home
 
 | Step | Action | Expected Result |
@@ -280,3 +301,4 @@
 | TC-11 | `dashboard-security.spec.ts: XSS in user name` |
 | TC-13 | `dashboard-responsive.spec.ts: mobile viewport no overflow` |
 | TC-16 | `dashboard-dark-mode.spec.ts: dark mode renders correctly` |
+| TC-3b | `dashboard.spec.ts: navbar Login for unauthenticated, Logout for authenticated` |

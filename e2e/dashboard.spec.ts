@@ -19,6 +19,31 @@ test.describe("Dashboard Feature", () => {
     });
   });
 
+  test("navbar shows Login for unauthenticated users (TC-3b)", async ({ page }) => {
+    await page.goto("/dashboard");
+
+    // Login link should be visible
+    await expect(page.locator('a[href="/login"]:has-text("Login")')).toBeVisible();
+
+    // Logout button should not be present
+    await expect(page.locator("button:has-text(\"Logout\")")).not.toBeVisible();
+
+    // Clicking Login redirects to /login
+    await page.locator('a[href="/login"]:has-text("Login")').click();
+    await expect(page).toHaveURL("/login");
+  });
+
+  test("navbar shows Logout for authenticated users (TC-3b)", async ({ page }) => {
+    await page.goto("/api/auth/dev-login?email=test@example.com");
+    await expect(page).toHaveURL(/.*\/dashboard/);
+
+    // Logout button should be visible
+    await expect(page.locator("button:has-text(\"Logout\")")).toBeVisible();
+
+    // Login link should not be present
+    await expect(page.locator('a:has-text("Login")')).not.toBeVisible();
+  });
+
   test("logout double-click is idempotent (TC-3a)", async ({ page }) => {
     // Login first
     await page.goto("/api/auth/dev-login?email=test@example.com");
