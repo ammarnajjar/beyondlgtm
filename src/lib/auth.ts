@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { account, session, user, verification } from "@/drizzle/schema";
 import { db } from "./db";
-import { user, session, account, verification } from "@/drizzle/schema";
 
 const isDev = process.env.DEV_DISABLE_EMAIL === "true";
 

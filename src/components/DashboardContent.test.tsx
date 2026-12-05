@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { DashboardContent } from "@/components/DashboardContent";
 
-function mockSession(data: { session: any; user: any } | null) {
+function mockSession(data: { session: unknown; user: unknown } | null) {
   vi.spyOn(window, "fetch").mockResolvedValue({
     ok: true,
     json: async () => data,
@@ -89,7 +89,7 @@ describe("DashboardContent", () => {
     test("renders greeting when name is null — no 'undefined' in UI (TC-8)", async () => {
       mockSession({
         session: { token: "abc123", userId: "usr-1", expiresAt: "2099-01-01" },
-        user: { id: "usr-1", name: null as any, email: "null-name@example.com" },
+        user: { id: "usr-1", name: null as unknown as string, email: "null-name@example.com" },
       });
       render(<DashboardContent />);
 
@@ -271,7 +271,7 @@ describe("DashboardContent", () => {
 
   describe("State transitions", () => {
     test("transitions from loading to logged-in state", async () => {
-      let resolve: (data: any) => void;
+      let resolve: ((value: Response) => void) | undefined;
       const promise = new Promise<Response>((r) => {
         resolve = r;
       });
@@ -281,13 +281,14 @@ describe("DashboardContent", () => {
       render(<DashboardContent />);
       expect(screen.getByText("Loading...")).toBeInTheDocument();
 
-      resolve!({
-        ok: true,
-        json: async () => ({
-          session: { token: "abc", userId: "1", expiresAt: "2099-01-01" },
-          user: { id: "1", name: "Transition", email: "trans@example.com" },
-        }),
-      });
+      if (resolve)
+        resolve({
+          ok: true,
+          json: async () => ({
+            session: { token: "abc", userId: "1", expiresAt: "2099-01-01" },
+            user: { id: "1", name: "Transition", email: "trans@example.com" },
+          }),
+        } as unknown as Response);
 
       await waitFor(() => {
         expect(screen.getByText("Welcome, Transition")).toBeInTheDocument();
@@ -296,7 +297,7 @@ describe("DashboardContent", () => {
     });
 
     test("transitions from loading to guest state", async () => {
-      let resolve: (data: any) => void;
+      let resolve: ((value: Response) => void) | undefined;
       const promise = new Promise<Response>((r) => {
         resolve = r;
       });
@@ -306,10 +307,11 @@ describe("DashboardContent", () => {
       render(<DashboardContent />);
       expect(screen.getByText("Loading...")).toBeInTheDocument();
 
-      resolve!({
-        ok: true,
-        json: async () => null,
-      });
+      if (resolve)
+        resolve({
+          ok: true,
+          json: async () => null,
+        } as unknown as Response);
 
       await waitFor(() => {
         expect(screen.getByText("Sign in to view your progress")).toBeInTheDocument();

@@ -15,7 +15,7 @@ describe("/api/auth/[...all] catch-all", () => {
     const res = await auth.handler(new Request("http://localhost:3000/api/auth/get-session"));
 
     expect(res.status).not.toBe(500);
-    expect(res.status).not.toBeGreaterThan(499, "Should not return a 5xx error");
+    expect(res.status).not.toBeGreaterThan(499);
   });
 
   test("get-session returns 200 with valid JSON when unauthenticated", async () => {
