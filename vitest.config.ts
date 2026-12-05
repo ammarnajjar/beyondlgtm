@@ -1,6 +1,9 @@
 import path from "node:path";
 import { defineConfig } from "vitest/config";
 
+// Suppress @dotenvx/dotenvx (transitive dep of shadcn) marketing tips in test output
+process.env.DOTENVX_QUIET = "1";
+
 export default defineConfig({
   test: {
     environment: "jsdom",
