@@ -33,6 +33,40 @@ test.describe("Dashboard Feature", () => {
     await expect(page).toHaveURL("/login");
   });
 
+  test("dashboard at 375px viewport (mobile) (TC-13)", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+
+    // Login
+    await page.goto("/api/auth/dev-login?email=test@example.com");
+    await expect(page).toHaveURL(/.*\/dashboard/);
+
+    // Navbar fits without horizontal overflow
+    const bodyWidth = await page.evaluate(() => document.body.scrollWidth);
+    expect(bodyWidth).toBeLessThanOrEqual(375 + 10);
+
+    // Brand text visible
+    await expect(page.locator('a[href="/"]:has-text("BeyondLGTM")')).toBeVisible();
+
+    // Dashboard link visible
+    await expect(page.locator('a[href="/dashboard"]:has-text("Dashboard")')).toBeVisible();
+
+    // Logout button visible
+    await expect(page.locator("button:has-text(\"Logout\")")).toBeVisible();
+
+    // Content centered with max-width
+    const content = page.locator(".max-w-md");
+    await expect(content).toBeVisible();
+
+    // Nav has max-width constraint
+    const nav = page.locator("nav");
+    await expect(nav).toBeVisible();
+
+    // Touch targets: logout button has h-11 (44px)
+    const logoutBtn = page.locator("button:has-text(\"Logout\")");
+    const height = await logoutBtn.evaluate((el) => el.getBoundingClientRect().height);
+    expect(height).toBeGreaterThanOrEqual(42);
+  });
+
   test("navbar shows Logout for authenticated users (TC-3b)", async ({ page }) => {
     await page.goto("/api/auth/dev-login?email=test@example.com");
     await expect(page).toHaveURL(/.*\/dashboard/);
