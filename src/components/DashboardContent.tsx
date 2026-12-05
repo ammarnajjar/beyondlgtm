@@ -36,7 +36,7 @@ export function DashboardContent() {
     return <p className="text-zinc-500">Loading...</p>;
   }
 
-  if (!session?.user) {
+  if (session === null || session.user === null) {
     return (
       <div className="flex flex-col items-center gap-4 text-center">
         <p className="text-base text-zinc-600 dark:text-zinc-400">Sign in to view your progress</p>

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 
 export function Navbar() {
   async function handleSignOut() {
+    // TODO: sign-out failure leaves stale cookie (redirect is fire-and-forget)
     await fetch("/api/auth/sign-out", { method: "POST" });
     window.location.href = "/";
   }
