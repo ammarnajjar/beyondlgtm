@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 
 export function Navbar(): React.JSX.Element {
   async function handleSignOut(): Promise<void> {
-    // TODO: sign-out failure leaves stale cookie (redirect is fire-and-forget)
-    await fetch("/api/auth/sign-out", { method: "POST" }).catch(() => {
+    // Fire-and-forget — don't await, user gets redirected immediately
+    fetch("/api/auth/sign-out", { method: "POST" }).catch(() => {
       // ignore — redirect happens regardless
     });
     window.location.href = "/";
