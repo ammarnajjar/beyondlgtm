@@ -11,9 +11,9 @@
 
 - Authenticated pages move into `(auth)/` route group with a shared `layout.tsx`
 - Shared layout includes Navbar at top, `<main>` wrapper for children
-- Landing (`/`) and login (`/login`) stay at root level — no Navbar
+- Landing (`/`) and login (`/login`) stay at root level: no Navbar
 - DashboardPage simplifies: no Navbar import, no Navbar JSX
-- Zero runtime cost for auth gating — Next.js resolves routes at build time
+- Zero runtime cost for auth gating: Next.js resolves routes at build time
 
 **Why route groups over root layout:** Navbar with Logout button should not render on `/login` or `/`. Root layout applies to all routes. Route groups give us auth-gated Navbar with zero runtime overhead, enforced by folder structure.
 
@@ -21,7 +21,7 @@
 
 ## What it should do
 
-- [x] Create `src/app/(auth)/layout.tsx` — shared authenticated layout:
+- [x] Create `src/app/(auth)/layout.tsx`: shared authenticated layout:
   - Renders `<Navbar />` at top
   - Renders `<main className="flex flex-1 bg-zinc-50 px-4 py-12 dark:bg-black">{children}</main>` wrapping children
   - Note: Navbar is already `"use client"`, so it renders correctly nested inside a server component layout. No `"use client"` directive needed on the layout itself.
@@ -45,7 +45,7 @@
   - Remove `<Navbar />` from JSX (provided by layout)
   - Remove outer `<div className="flex flex-1 flex-col bg-zinc-50 dark:bg-black">`
   - Remove inner `<main className="flex w-full max-w-5xl items-center justify-center mx-auto px-4 py-12">` (wrapping `<div>`)
-  - Simplify the remaining wrapper — padding moved to layout, keep centering and max-width:
+  - Simplify the remaining wrapper: padding moved to layout, keep centering and max-width:
     ```tsx
     export default function DashboardPage() {
       return (
@@ -58,9 +58,9 @@
     }
     ```
 - [x] Move `src/app/dashboard/page.test.tsx` → `src/app/(auth)/dashboard/page.test.tsx`
-- [x] Root layout (`src/app/layout.tsx`) — no changes (no Navbar here)
-- [x] Landing page (`src/app/page.tsx`) — no changes (no Navbar, stays at root)
-- [x] Login page (`src/app/login/page.tsx`) — no changes (no Navbar, stays at root)
+- [x] Root layout (`src/app/layout.tsx`): no changes (no Navbar here)
+- [x] Landing page (`src/app/page.tsx`): no changes (no Navbar, stays at root)
+- [x] Login page (`src/app/login/page.tsx`): no changes (no Navbar, stays at root)
 
 ---
 
@@ -68,21 +68,21 @@
 
 ```
 src/app/
-├── layout.tsx                     # Root layout — no Navbar, body class only
-├── page.tsx                       # Landing — no Navbar
+├── layout.tsx                     # Root layout: no Navbar, body class only
+├── page.tsx                       # Landing: no Navbar
 ├── login/
-│   └── page.tsx                   # Login — no Navbar
-├── (auth)/                        # Route group — invisible in URL
-│   ├── layout.tsx                 # Auth layout — Navbar + main wrapper
+│   └── page.tsx                   # Login: no Navbar
+├── (auth)/                        # Route group: invisible in URL
+│   ├── layout.tsx                 # Auth layout: Navbar + main wrapper
 │   └── dashboard/
-│       ├── page.tsx               # Dashboard — Navbar removed, centering only
-│       └── page.test.tsx          # Tests — updated
+│       ├── page.tsx               # Dashboard: Navbar removed, centering only
+│       └── page.test.tsx          # Tests: updated
 └── challenge/
     └── [slug]/
-        └── page.tsx               # (future — would need its own layout, W3#13)
+        └── page.tsx               # (future: would need its own layout, W3#13)
 ```
 
-Note: `(auth)/` is a Next.js route group — parentheses are stripped from URLs.
+Note: `(auth)/` is a Next.js route group: parentheses are stripped from URLs.
 `/dashboard` route continues to work at `/dashboard` (not `/auth/dashboard`).
 
 ---
@@ -97,8 +97,8 @@ Note: `(auth)/` is a Next.js route group — parentheses are stripped from URLs.
 
 ## NOT included
 
-- [ ] Challenge-specific layout (W3#13, Challenge.tsx — strips Navbar during play)
-- [ ] Auth gate on Navbar component itself (W6 — user could be logged in but on /login page)
+- [ ] Challenge-specific layout (W3#13, Challenge.tsx: strips Navbar during play)
+- [ ] Auth gate on Navbar component itself (W6: user could be logged in but on /login page)
 - [ ] Footer (future phase)
 - [ ] Navbar sign-out route protection (fire-and-forget, already implemented)
 - [ ] Dynamic route groups for future auth pages (move pages one at a time)
@@ -116,24 +116,24 @@ Note: `(auth)/` is a Next.js route group — parentheses are stripped from URLs.
 - [x] Update test to verify DashboardContent renders inside correct layout wrapper
   - Check that main element exists (provided by auth layout)
   - Check max-w-md container still renders
-- [x] "Dashboard link has active state" test — still valid (Navbar renders in layout, pathname still matches)
+- [x] "Dashboard link has active state" test: still valid (Navbar renders in layout, pathname still matches)
 
 ### New layout-level test
 
-- [x] `src/app/(auth)/layout.test.tsx` — verify:
+- [x] `src/app/(auth)/layout.test.tsx`: verify:
   - Navbar renders inside auth layout
   - children rendered inside `<main>` element
   - DashboardPage renders correctly within layout wrapper
 
 ### Existing tests (must still pass)
 
-- [x] Navbar tests (22 tests in `src/components/Navbar.test.tsx`) — Navbar renders standalone (no change)
-- [x] DashboardContent tests — no changes (component untouched)
-- [x] All other 63 tests — no changes
+- [x] Navbar tests (22 tests in `src/components/Navbar.test.tsx`): Navbar renders standalone (no change)
+- [x] DashboardContent tests: no changes (component untouched)
+- [x] All other 63 tests: no changes
 
 ### Build verification
 
-- [x] `bun run build` — verify route `/dashboard` still compiles (route group doesn't change URL)
+- [x] `bun run build`: verify route `/dashboard` still compiles (route group doesn't change URL)
 - [x] Verify no routes 404 (old dashboard path should still work)
 - [x] Verify login page still accessible at `/login`
 - [x] Verify landing page still accessible at `/`
@@ -155,8 +155,8 @@ Note: `(auth)/` is a Next.js route group — parentheses are stripped from URLs.
 
 **Verified by:** agent
 **Date:** 2026-12-05
-**Build:** pass — `bun run build` compiles, routes: `/`, `/login`, `/dashboard`, `/api/auth/[...all]`, `/api/auth/dev-login`
-**Lint:** pass — `bun run lint`, 40 files checked, no fixes
+**Build:** pass: `bun run build` compiles, routes: `/`, `/login`, `/dashboard`, `/api/auth/[...all]`, `/api/auth/dev-login`
+**Lint:** pass: `bun run lint`, 40 files checked, no fixes
 
 ### Findings
 

@@ -104,7 +104,7 @@ See `TODO.md`. Updated after each task is marked done or change-requested.
 
 ### Test Cases Template
 
-Each feature gets a markdown file in `testing/` named `<feature-slug>.md`. Written or updated **after** implementation. These are implementation-agnostic scenarios — they describe *what* to test, not *how* to test it. Use them later to write E2E tests.
+Each feature gets a markdown file in `testing/` named `<feature-slug>.md`. Written or updated **after** implementation. These are implementation-agnostic scenarios: they describe *what* to test, not *how* to test it. Use them later to write E2E tests.
 
 Format:
 
@@ -180,15 +180,15 @@ After implementation, verify every spec checkbox against the actual codebase. Ap
 - Verification report is committed with the task
 
 **CRITICAL PLAN-DRIFT GUARDRAIL:**
-After every task, verify the implementation matches the plan across ALL dimensions — not just "does it work" but "does it match what the plan specified." Check:
+After every task, verify the implementation matches the plan across ALL dimensions: not just "does it work" but "does it match what the plan specified." Check:
 
-1. **Tech Stack alignment** — Every dependency, tool, or framework must match the Tech Stack doc. If Tech Stack says Biome, `biome.json` exists and ESLint files are absent. If Tech Stack says Turso, `turso` CLI appears in dependencies. No silent swaps.
-2. **File structure alignment** — Every file exists at the path specified in Master Plan Sec 6. No files created outside the planned structure. No files in unexpected locations.
-3. **Configuration alignment** — Build configs, tsconfig, tailwind config, and tool configs match the values specified in the plan. Verify actual values, not just file existence.
-4. **Version alignment** — Dependency versions match plan or the latest compatible. No accidentally pinned old versions.
-5. **Script alignment** — package.json scripts match planned commands. No leftover scaffold defaults (e.g., `eslint` in lint script when plan says `biome`).
-6. **Pattern alignment** — Code follows patterns established in prior tasks. No style drift, no new conventions without updating the plan.
-7. **Exclusion alignment** — `.gitignore` ignores exactly what the plan specifies. Nothing extra that hides real files, nothing missing that lets junk through.
+1. **Tech Stack alignment**: Every dependency, tool, or framework must match the Tech Stack doc. If Tech Stack says Biome, `biome.json` exists and ESLint files are absent. If Tech Stack says Turso, `turso` CLI appears in dependencies. No silent swaps.
+2. **File structure alignment**: Every file exists at the path specified in Master Plan Sec 6. No files created outside the planned structure. No files in unexpected locations.
+3. **Configuration alignment**: Build configs, tsconfig, tailwind config, and tool configs match the values specified in the plan. Verify actual values, not just file existence.
+4. **Version alignment**: Dependency versions match plan or the latest compatible. No accidentally pinned old versions.
+5. **Script alignment**: package.json scripts match planned commands. No leftover scaffold defaults (e.g., `eslint` in lint script when plan says `biome`).
+6. **Pattern alignment**: Code follows patterns established in prior tasks. No style drift, no new conventions without updating the plan.
+7. **Exclusion alignment**: `.gitignore` ignores exactly what the plan specifies. Nothing extra that hides real files, nothing missing that lets junk through.
 
 **Why this failed before:** Gates checked "lint passes" (functional) instead of "lint is Biome" (plan-compliant). Functional checks are necessary but not sufficient. Plan compliance is a separate check.
 
@@ -360,7 +360,7 @@ Each task references the Master Plan. Statuses: not-started, in-progress, done, 
 | W3#10 | Mobile layout polish |  |  |  |  |  | not-started |
 | W3#11 | Create /challenge/[slug]/page.tsx |  |  |  |  |  | not-started |
 | W3#12 | Create (auth)/ route group with Navbar layout | 011 |  |  |  |  | not-started |
-| W3#13 | Create challenge/[slug]/layout.tsx (immersive, no nav) | — |  |  |  |  | done |
+| W3#13 | Create challenge/[slug]/layout.tsx (immersive, no nav) |: |  |  |  |  | done |
 
 ### Phase 3: AI Integration (W4)
 

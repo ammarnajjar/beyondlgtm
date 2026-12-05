@@ -46,12 +46,12 @@
 
 ## Verification
 
-- [x] `cat .env/local` shows `DATABASE_URL=libsql://file:./dev.db` — PASS
-- [x] `cat .env/local.example` shows all W1-2 env vars with placeholder values (no real secrets) — PASS
-- [x] Remote Turso URL is commented out in `.env/local.example` — PASS
-- [x] `.gitignore` includes `.env*.local` (line 12), `.env.local.example` NOT ignored — PASS
-- [x] `bun run build` succeeds with zero errors — PASS (14 env vars loaded from .env.local)
-- [x] `bun run lint` passes with zero warnings — PASS
+- [x] `cat .env/local` shows `DATABASE_URL=libsql://file:./dev.db`: PASS
+- [x] `cat .env/local.example` shows all W1-2 env vars with placeholder values (no real secrets): PASS
+- [x] Remote Turso URL is commented out in `.env/local.example`: PASS
+- [x] `.gitignore` includes `.env*.local` (line 12), `.env.local.example` NOT ignored: PASS
+- [x] `bun run build` succeeds with zero errors: PASS (14 env vars loaded from .env.local)
+- [x] `bun run lint` passes with zero warnings: PASS
 
 ---
 

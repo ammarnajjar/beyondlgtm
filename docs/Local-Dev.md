@@ -147,7 +147,7 @@ That's it. Two processes. The database is a file on disk. No other services need
 | `db:push` | `drizzle-kit push` | Apply schema to local database |
 | `db:generate` | `drizzle-kit generate` | Generate migration files |
 | `db:seed` | `bun scripts/seed.ts` | Insert initial data (course, challenges, packs) |
-| `preview` | `open preview-scenario.html` | Deprecated — use `/dev/preview` in browser instead |
+| `preview` | `open preview-scenario.html` | Deprecated: use `/dev/preview` in browser instead |
 
 ## E2E Testing
 
@@ -173,7 +173,7 @@ Output artifacts (`test-results/`, `playwright-report/`) are gitignored.
 
 ## Scenario Preview (Dev Only)
 
-`/preview` — paste any scenario JSON and render the challenge UI instantly. No file saves, no rebuilds.
+`/preview`: paste any scenario JSON and render the challenge UI instantly. No file saves, no rebuilds.
 
 This is the fastest feedback loop for scenario authoring. Build the UI against real JSON, not mock data.
 
@@ -201,17 +201,17 @@ The page ships with a sample scenario. Use it as a template or start fresh.
 
 ### Dev-Only
 
-The `dev/` directory gives the URL prefix `/dev/` to make the purpose explicit. A runtime guard (`process.env.NODE_ENV`) returns a blank page in production builds — the route exists in the bundle but is invisible to users. For stricter exclusion, delete `src/app/dev/`.
+The `dev/` directory gives the URL prefix `/dev/` to make the purpose explicit. A runtime guard (`process.env.NODE_ENV`) returns a blank page in production builds: the route exists in the bundle but is invisible to users. For stricter exclusion, delete `src/app/dev/`.
 
 ### Type Definitions
 
 Scenario JSON is validated against TypeScript interfaces in `src/lib/scenario-types.ts`:
 
-- `Scenario` — top-level document (title, category, difficulty, course, level, steps)
-- `Step` — single step (layer, title, evidence, choices, ai_evaluation)
-- `EvidenceItem` — metric, log, alert, etc.
-- `Choice` — selectable option with optional scoring
-- `AIEvaluation` — rubric, system prompt, temperature
+- `Scenario`: top-level document (title, category, difficulty, course, level, steps)
+- `Step`: single step (layer, title, evidence, choices, ai_evaluation)
+- `EvidenceItem`: metric, log, alert, etc.
+- `Choice`: selectable option with optional scoring
+- `AIEvaluation`: rubric, system prompt, temperature
 
 ---
 
@@ -262,14 +262,14 @@ The local `.db` file is your development database. It's created by `turso db att
 
 ## Login (Magic Link)
 
-Auth uses Better Auth with magic links only — no passwords. In dev, email sending is disabled and you bypass the link entirely with a direct dev-login endpoint.
+Auth uses Better Auth with magic links only: no passwords. In dev, email sending is disabled and you bypass the link entirely with a direct dev-login endpoint.
 
 ### Dev Flow (no email needed)
 
 1. Visit `/login` and enter your email
 2. Submit the form → POST to `/api/auth/dev-login?email=you@example.com`
 3. Better Auth creates/looks up the user, sets an `httpOnly` session cookie
-4. Redirected to `/dashboard` — you are signed in
+4. Redirected to `/dashboard`: you are signed in
 
 That's it. One click. No terminal, no copy/paste, no email.
 

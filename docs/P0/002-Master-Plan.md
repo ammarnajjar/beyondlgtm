@@ -320,10 +320,10 @@ beyondlgtm/
     │   ├── DashboardProgress.tsx        # Progress bar, level grid
     │   └── PaywallModal.tsx             # Buy CTA, locked challenges
     ├── (auth)/
-    │   └── layout.tsx                   # Shared auth layout — Navbar + main wrapper
+    │   └── layout.tsx                   # Shared auth layout: Navbar + main wrapper
     └── challenge/
         └── [slug]/
-            └── layout.tsx               # Challenge layout — immersive, no nav (W3#13)
+            └── layout.tsx               # Challenge layout: immersive, no nav (W3#13)
     ├── lib/
     │   ├── auth.ts                      # Better Auth config
     │   ├── db.ts                        # Drizzle/Turso helpers

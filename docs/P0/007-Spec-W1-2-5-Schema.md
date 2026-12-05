@@ -26,8 +26,8 @@
   5. **challenges** - id (PK autoincrement), slug (unique, not null), title (not null), category (text, not null), difficulty (text, not null), course_id (FK courses), level_number (integer, not null), json_content (text, not null), created_at
   6. **packs** - id (PK autoincrement), slug (unique, not null), title (not null), price (integer, not null), stripe_mp_product_id (text, nullable), courses_included (text, nullable - JSON string), created_at
   7. **user_packs** - id (PK autoincrement), user_id (FK users), pack_id (FK packs), purchased_at (datetime), expires_at (datetime, nullable), created_at
-  8. **user_progress** - user_id (FK users), challenge_id (FK challenges), completed (boolean, default 0), unlocked (boolean, default 0), score (integer, nullable), completed_at (datetime, nullable) — composite PK (user_id, challenge_id)
-  - Removed: `email_list` — no FK, no operational value, duplicate of users.email
+  8. **user_progress** - user_id (FK users), challenge_id (FK challenges), completed (boolean, default 0), unlocked (boolean, default 0), score (integer, nullable), completed_at (datetime, nullable): composite PK (user_id, challenge_id)
+  - Removed: `email_list`: no FK, no operational value, duplicate of users.email
 - Create `drizzle.config.ts` pointing to `DATABASE_URL` from `.env/local`
 - Verify `drizzle-kit push` applies schema to local file database successfully
 - Verify `bun run build` succeeds (no Drizzle usage yet, but package is installed)
@@ -53,7 +53,7 @@
 ## Verification
 
 - [x] `cat src/drizzle/schema.ts` shows all 8 tables with correct column types
-- [x] `cat drizzle.config.ts` — sqlite dialect, local `./dev.db` path
+- [x] `cat drizzle.config.ts`: sqlite dialect, local `./dev.db` path
 - [x] `bunx drizzle-kit push` applies all tables without errors
 - [x] `dev.db` file created in project root
 - [x] `bun run build` succeeds with zero errors

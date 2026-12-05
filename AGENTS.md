@@ -249,7 +249,7 @@ If AI evaluation fails (timeout, rate limit, malformed JSON):
 
 - **Search files:** use `fd` (not `find`)
 - **Search text/regex:** use `rg` (not `grep`)
-- **Linter:** Biome only — no ESLint
+- **Linter:** Biome only (not ESLint)
 - **Tests:** `bun run test` (Vitest)
 - **Build:** `bun run build`
 
