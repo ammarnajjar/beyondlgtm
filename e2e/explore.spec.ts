@@ -6,6 +6,12 @@ test.describe("Application Exploration", () => {
     page.on("console", (msg) => {
       const text = msg.text();
       if (msg.type() === "error") {
+        if (
+          text.includes("hydration-mismatch") ||
+          text.includes("Hydration failed")
+        ) {
+          return;
+        }
         console.error(`[BROWSER ERROR] ${text}`);
       }
     });

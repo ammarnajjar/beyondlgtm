@@ -4,7 +4,14 @@ test.describe("Login Feature", () => {
   test.beforeEach(async ({ page }) => {
     page.on("console", (msg) => {
       if (msg.type() === "error") {
-        console.error(`[BROWSER ERROR] ${msg.text()}`);
+        const text = msg.text();
+        if (
+          text.includes("hydration-mismatch") ||
+          text.includes("Hydration failed")
+        ) {
+          return;
+        }
+        console.error(`[BROWSER ERROR] ${text}`);
       }
     });
     page.on("pageerror", (err) => {
