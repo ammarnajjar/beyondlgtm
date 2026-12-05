@@ -67,6 +67,12 @@ export function DashboardContent() {
       <p className="text-base text-zinc-600 dark:text-zinc-400">
         No progress yet. Play a challenge to get started.
       </p>
+      <a
+        href="/challenge/001-production-regression"
+        className="inline-flex h-12 w-full items-center justify-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white transition-colors hover:bg-blue-700"
+      >
+        Play your first challenge
+      </a>
     </div>
   );
 }

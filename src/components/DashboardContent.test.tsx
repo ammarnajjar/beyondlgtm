@@ -99,6 +99,35 @@ describe("DashboardContent", () => {
       });
     });
 
+    test("shows play challenge link with correct href", async () => {
+      mockSession({
+        session: { token: "abc123", userId: "usr-1", expiresAt: "2099-01-01" },
+        user: { id: "usr-1", name: "Eve", email: "eve@example.com" },
+      });
+      render(<DashboardContent />);
+
+      await waitFor(() => {
+        const playLink = screen.getByRole("link", { name: "Play your first challenge" });
+        expect(playLink).toBeInTheDocument();
+        expect(playLink).toHaveAttribute("href", "/challenge/001-production-regression");
+        expect(playLink).toHaveClass("bg-blue-600");
+        expect(playLink).toHaveClass("text-white");
+      });
+    });
+
+    test("play challenge link is visible when guest is logged in", async () => {
+      mockSession({
+        session: { token: "abc123", userId: "usr-1", expiresAt: "2099-01-01" },
+        user: { id: "usr-1", name: "Frank", email: "frank@example.com" },
+      });
+      render(<DashboardContent />);
+
+      await waitFor(() => {
+        expect(screen.queryByText("Sign in to view your progress")).not.toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Play your first challenge" })).toBeInTheDocument();
+      });
+    });
+
     test("renders with session token present", async () => {
       mockSession({
         session: { token: "xyz789", userId: "usr-2", expiresAt: "2099-06-01" },
