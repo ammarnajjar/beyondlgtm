@@ -4,17 +4,37 @@ import { db } from "./db";
 
 const isDev = process.env.DEV_DISABLE_EMAIL === "true";
 
+function getTrustedOrigins(): string[] {
+  const origins: string[] = [];
+  if (isDev) {
+    origins.push("http://localhost:3000");
+  }
+  const prod = process.env.BETTER_AUTH_URL;
+  if (prod && !origins.includes(prod)) {
+    origins.push(prod);
+  }
+  return origins;
+}
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "sqlite" }),
   secret: process.env.BETTER_AUTH_SECRET,
   emailAndPassword: { enabled: false },
-  trustedOrigins: ["http://localhost:3000"],
+  trustedOrigins: getTrustedOrigins(),
   advanced: {
     useSecureCookies: process.env.NODE_ENV === "production",
   },
   magicLink: {
     disabled: false,
-    sendMagicLink: async ({ email, url }: { email: string; url: string }) => {
+    sendMagicLink: async ({
+      email,
+      url,
+      token: _token,
+    }: {
+      email: string;
+      url: string;
+      token: string;
+    }) => {
       if (isDev) {
         console.log(`Magic Link for ${email}: ${url}`);
         return;
