@@ -1,4 +1,4 @@
-# Spec: Task W1-2#4 - Set up Turso, create `.env.local`
+# Spec: Task W1-2#4 - Set up Turso, create `.env.local` (renamed to 006-Spec-W1-2-4-Turso.md)
 
 **Phase:** 1 (Foundation, W1-2)
 **Plan reference:** Master Plan Sec 2, task 3

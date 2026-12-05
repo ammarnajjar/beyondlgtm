@@ -1,9 +1,12 @@
 ---
 title: "BeyondLGTM - P0 Implementation Brainstorm"
 updated: 2026-12-04
-status: draft
+status: superseded
 sources: [P0 table itemization, Architecture-20261203.md]
 ---
+
+> **⚠️ SUPERSEDED** by [002-Master-Plan.md](./002-Master-Plan.md). Kept for historical reference only.
+
 # BeyondLGTM - P0 Implementation Brainstorm
 
 > Brainstorm document for MVP P0 scope, implementation plan, and open questions.

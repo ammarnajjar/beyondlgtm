@@ -226,7 +226,7 @@ Stripe webhook fires in production, emails send via Resend.
 
 | Variable | Local | Testing | Production |
 |---|---|---|---|
-| `DATABASE_URL` | `libsql://file:./dev.db` | `libsql://...` | `libsql://...` |
+| `DATABASE_URL` | `file:./dev.db` | `libsql://...` | `libsql://...` |
 | `BETTER_AUTH_SECRET` | any string | any string | random 32+ chars |
 | `RESEND_API_KEY` | empty | test key | production key |
 | `AI_PROVIDER` | `local` | `openrouter` | `deepinfra` |
@@ -421,4 +421,4 @@ From **AGENTS.md**:
 | 16 | Webhook idempotency | `user_packs` active-check | No `webhook_events` table. Check for existing active pack on duplicate payments. |
 | 17 | Webhook handler path | `app/api/webhook/route.ts` | One payment provider. Simple standard path. No `/stripe-mp` suffix. |
 | 18 | Seed script | Separate file + build chain | `package.json` `"build": "next build && bun scripts/seed.ts"`. Flexible, runs on CI and local. |
-| 19 | Local database | `libsql://file:./dev.db` | SQLite-compatible, no external server needed. Drizzle `push` works with file:// |
+| 19 | Local database | `file:./dev.db` | SQLite-compatible, no external server needed. Drizzle `push` works with file:// |

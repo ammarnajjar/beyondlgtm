@@ -1,4 +1,4 @@
-# Spec: Task W1-2#4 - Define Drizzle schema (all 8 tables), run `drizzle-kit push`
+# Spec: Task W1-2#4 - Define Drizzle schema (all 8 tables), run `drizzle-kit push` (renamed to 007-Spec-W1-2--5-Schema.md)
 
 **Phase:** 1 (Foundation, W1-2)
 **Plan reference:** Master Plan Sec 2, task 4
