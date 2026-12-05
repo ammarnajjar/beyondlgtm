@@ -74,25 +74,23 @@ export function EvidencePanel({ evidence }: { evidence: EvidenceItem[] }): React
         return (
           <div
             key={`${item.type}-${index}`}
-            className={`overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700`}
+            className={`w-full overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-700`}
           >
             {/* Top accent bar */}
             <div className={`h-2 w-full ${config.bar}`} />
 
             {/* Card body with severity background */}
-            <div className={config.bg}>
+            <div className={`w-full ${config.bg}`}>
               {/* Header - type label left, badges/timestamp always right */}
-              <div className="flex items-center justify-between px-3 pt-3 pb-1">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className={`text-xs font-bold uppercase tracking-wider shrink-0 ${config.text}`}
-                  >
-                    {typeLabel}
-                  </span>
-                  <span className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate">
-                    {item.title}
-                  </span>
-                </div>
+              <div className="flex items-center gap-2 px-3 pt-3 pb-1">
+                <span
+                  className={`text-xs font-bold uppercase tracking-wider shrink-0 ${config.text}`}
+                >
+                  {typeLabel}
+                </span>
+                <span className="text-xs font-medium text-zinc-900 dark:text-zinc-100 min-w-0 flex-1 truncate">
+                  {item.title}
+                </span>
                 <div className="flex items-center gap-2 shrink-0">
                   {item.severity && item.severity !== "info" && (
                     <Badge className={config.text}>{item.severity}</Badge>
