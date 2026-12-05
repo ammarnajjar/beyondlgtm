@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import DashboardPage from "./dashboard/page";
@@ -13,12 +13,18 @@ describe("ProtectedLayout", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
-  test("renders Navbar", () => {
+
+  test("renders Navbar", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ user: { id: "u1", name: "Test", email: "test@example.com" } }),
+    } as Response);
     render(
       <ProtectedLayout>
         <DashboardPage />
       </ProtectedLayout>,
     );
+    await waitFor(() => screen.getByRole("link", { name: "Dashboard" }));
     expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Logout" })).toBeInTheDocument();
   });
