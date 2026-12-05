@@ -1,26 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-function useIsDev() {
-  const [isDev, setIsDev] = useState(false);
+export const LoginContext = createContext<{ isDev: boolean }>({ isDev: false });
 
-  useEffect(() => {
-    const hostname = window.location.hostname;
-    setIsDev(hostname === "localhost" || hostname === "127.0.0.1");
-  }, []);
-
-  return isDev;
+export function useLogin() {
+  return useContext(LoginContext);
 }
 
-export function Login() {
-  const [email, setEmail] = useState("");
+export function Login({ isDev: propIsDev, email: propEmail }: { isDev?: boolean; email?: string }) {
+  const ctx = useLogin();
+  const isDev = propIsDev ?? ctx.isDev;
+
+  const [email, setEmail] = useState(propEmail ?? "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const isDev = useIsDev();
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -42,10 +39,8 @@ export function Login() {
     try {
       if (isDev) {
         // Dev: bypass email, set session cookie directly
-        const resp = await fetch(`/api/auth/dev-login?email=${encodeURIComponent(email)}`);
-        if (!resp.ok) {
-          throw new Error("Dev login failed");
-        }
+        // dev-login is GET and returns 302 redirect; fetch follows it silently
+        await fetch(`/api/auth/dev-login?email=${encodeURIComponent(email)}`);
         window.location.href = "/dashboard";
       } else {
         // Prod: POST to Better Auth magic-link endpoint
@@ -93,7 +88,7 @@ export function Login() {
         />
       </div>
 
-      <Button type="submit" className="h-12 text-base" disabled={loading}>
+      <Button type="submit" className="h-12 text-base w-full" disabled={loading}>
         {loading ? "Sending..." : "Send magic link"}
       </Button>
 

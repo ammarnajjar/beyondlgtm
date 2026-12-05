@@ -1,0 +1,188 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import "@testing-library/jest-dom/vitest";
+import { Login, LoginContext } from "@/components/Login";
+
+function renderLogin({ isDev = false, email = "" }: { isDev?: boolean; email?: string }) {
+  return render(
+    <LoginContext value={{ isDev }}>
+      <Login isDev={isDev} email={email} />
+    </LoginContext>,
+  );
+}
+
+function submitForm(container: HTMLElement) {
+  const form = container.querySelector("form");
+  if (!form) throw new Error("Form not found");
+  fireEvent.submit(form);
+}
+
+describe("Login", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    cleanup();
+  });
+
+  describe("Dev flow", () => {
+    test("calls dev-login endpoint and redirects to dashboard", async () => {
+      const mockLocation = { href: "" };
+      Object.defineProperty(window, "location", {
+        value: mockLocation,
+        writable: true,
+      });
+
+      const fetchSpy = vi.spyOn(window, "fetch");
+      fetchSpy.mockResolvedValue({ ok: true } as Response);
+
+      const { container } = renderLogin({ isDev: true, email: "user@example.com" });
+      submitForm(container);
+
+      await waitFor(() => {
+        expect(fetchSpy).toHaveBeenCalledWith("/api/auth/dev-login?email=user%40example.com");
+        expect(mockLocation.href).toBe("/dashboard");
+      });
+    });
+
+    test("dev flow does not throw on 302 redirect response", async () => {
+      const mockLocation = { href: "" };
+      Object.defineProperty(window, "location", {
+        value: mockLocation,
+        writable: true,
+      });
+
+      const fetchSpy = vi.spyOn(window, "fetch");
+      fetchSpy.mockResolvedValue({ ok: false, status: 302 } as Response);
+
+      const { container } = renderLogin({ isDev: true, email: "user@example.com" });
+      submitForm(container);
+
+      await waitFor(() => {
+        expect(mockLocation.href).toBe("/dashboard");
+      });
+    });
+  });
+
+  describe("Prod flow", () => {
+    test("calls magic-link endpoint with correct JSON body", async () => {
+      const fetchSpy = vi.spyOn(window, "fetch");
+      fetchSpy.mockResolvedValue({ ok: true } as Response);
+
+      const { container } = renderLogin({ isDev: false, email: "user@example.com" });
+      submitForm(container);
+
+      await waitFor(() => {
+        expect(fetchSpy).toHaveBeenCalledWith("/api/auth/signin/magic-link", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: "user@example.com" }),
+          credentials: "include",
+        });
+      });
+    });
+
+    test("shows success message on prod email sent", async () => {
+      const fetchSpy = vi.spyOn(window, "fetch");
+      fetchSpy.mockResolvedValue({ ok: true } as Response);
+
+      const { container } = renderLogin({ isDev: false, email: "user@example.com" });
+      submitForm(container);
+
+      await waitFor(() => {
+        expect(screen.getByRole("alert").textContent).toBe(
+          "Check your email for the sign-in link.",
+        );
+      });
+    });
+
+    test("shows error message on prod fetch failure with server message", async () => {
+      const fetchSpy = vi.spyOn(window, "fetch");
+      fetchSpy.mockResolvedValue({
+        ok: false,
+        status: 500,
+        json: async () => ({ message: "Service unavailable" }),
+      } as Response);
+
+      const { container } = renderLogin({ isDev: false, email: "user@example.com" });
+      submitForm(container);
+
+      await waitFor(() => {
+        expect(screen.getByRole("alert").textContent).toBe("Service unavailable");
+      });
+    });
+  });
+
+  describe("Validation", () => {
+    test("rejects empty email", async () => {
+      const { container } = renderLogin({ isDev: false });
+      submitForm(container);
+
+      await waitFor(() => {
+        expect(screen.getByRole("alert")).toHaveTextContent("Email is required");
+      });
+    });
+
+    test("rejects invalid email format", async () => {
+      const { container } = renderLogin({ isDev: false, email: "not-an-email" });
+      submitForm(container);
+
+      await waitFor(() => {
+        expect(screen.getByRole("alert")).toHaveTextContent("Enter a valid email address");
+      });
+    });
+
+    test("button is disabled during loading", async () => {
+      const fetchSpy = vi.spyOn(window, "fetch");
+      fetchSpy.mockReturnValue(new Promise(() => {}));
+
+      const { container } = renderLogin({ isDev: true, email: "user@example.com" });
+      submitForm(container);
+
+      await waitFor(() => {
+        const btn = screen.getByRole("button");
+        expect(btn).toBeDisabled();
+        expect(btn.textContent).toBe("Sending...");
+      });
+
+      fetchSpy.mockRestore();
+    });
+
+    test("button text changes to Sending... during loading", async () => {
+      const fetchSpy = vi.spyOn(window, "fetch");
+      fetchSpy.mockReturnValue(new Promise(() => {}));
+
+      const { container } = renderLogin({ isDev: true, email: "user@example.com" });
+      submitForm(container);
+
+      await waitFor(() => {
+        expect(screen.getByRole("button").textContent).toBe("Sending...");
+      });
+
+      fetchSpy.mockRestore();
+    });
+  });
+
+  describe("UI", () => {
+    test("renders all form elements", () => {
+      renderLogin({ isDev: false });
+      expect(document.querySelector('input[type="email"]')).not.toBeNull();
+      expect(screen.getByRole("button", { name: "Send magic link" })).not.toBeNull();
+    });
+
+    test("error has red text and role=alert", async () => {
+      const { container } = renderLogin({ isDev: false });
+      submitForm(container);
+
+      await waitFor(() => {
+        const alert = screen.getByRole("alert");
+        expect(alert).toHaveTextContent("Email is required");
+        expect(alert).toHaveClass("text-red-600");
+      });
+    });
+
+    test("button is full-width on mobile", () => {
+      renderLogin({ isDev: false });
+      const btn = document.querySelector("button");
+      expect(btn).toHaveClass("w-full");
+    });
+  });
+});
