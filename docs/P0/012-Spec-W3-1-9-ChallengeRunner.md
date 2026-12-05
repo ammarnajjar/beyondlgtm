@@ -3,7 +3,7 @@
 **Phase:** 2 (Challenge Runner, W3)
 **Plan reference:** Master Plan Sec 2, task 7 ("Challenge runner UI")
 **Date:** 2026-12-05
-**Status:** draft
+**Status:** done
 
 ---
 
