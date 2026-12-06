@@ -6,7 +6,9 @@ import type { Scenario } from "@/lib/scenario-types";
 export async function getChallengeBySlug(slug: string): Promise<Scenario | null> {
   try {
     const dbUrl = process.env.DATABASE_URL ?? "not set";
-    console.log(`[getChallengeBySlug] slug=${slug} dbUrl=${dbUrl}`);
+    if (process.env.NODE_ENV === "production") {
+      console.log(`[getChallengeBySlug] slug=${slug} dbUrl=${dbUrl}`);
+    }
   } catch {}
   try {
     const rows = await db.select().from(challenges).where(eq(challenges.slug, slug));
