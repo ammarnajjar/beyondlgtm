@@ -9,10 +9,13 @@ describe("getTrustedOrigins", () => {
     delete process.env.BETTER_AUTH_URL;
   });
 
-  test("returns [BETTER_AUTH_URL] when set", async () => {
+  test("returns [BETTER_AUTH_URL, workers-dev] when set", async () => {
     process.env.BETTER_AUTH_URL = "https://app.beyondlgtm.com";
     const { getTrustedOrigins } = await import("../lib/auth");
-    expect(getTrustedOrigins()).toEqual(["https://app.beyondlgtm.com"]);
+    expect(getTrustedOrigins()).toEqual([
+      "https://app.beyondlgtm.com",
+      "https://beyondlgtm.najjarammar.workers.dev",
+    ]);
   });
 
   test("returns localhost fallback when BETTER_AUTH_URL is empty", async () => {
