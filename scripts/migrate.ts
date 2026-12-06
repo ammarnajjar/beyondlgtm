@@ -1,28 +1,54 @@
-/**
- * Push Drizzle schema to Turso (production DB).
- * Uses DATABASE_URL from Cloudflare Pages Environment Variables.
- * Never touches local ./dev.db — that's for development only.
- *
- * Run via: bun scripts/migrate.ts
- */
-
-import { execSync } from "node:child_process";
-import { resolve } from "node:path";
+import { createClient } from "@libsql/client";
+import * as fs from "node:fs";
+import * as path from "node:path";
 
 const url = process.env.DATABASE_URL;
 if (!url) {
-  console.error("ERROR: DATABASE_URL not set. This script only runs on deploy (production).");
+  console.error("ERROR: DATABASE_URL not set.");
+  console.error("Available env keys:", Object.keys(process.env).filter((k) => k.includes("DATABASE") || k.includes("TURSO")).join(", ") || "(none)");
   process.exit(1);
 }
 
-console.log("Pushing schema to Turso...");
-try {
-  execSync(
-    `npx drizzle-kit push --dialect sqlite --url "${url}" --schema "${resolve("./src/drizzle/schema.ts")}"`,
-    { stdio: "inherit", cwd: resolve(__dirname, "..") }
-  );
-  console.log("Schema synced to Turso.");
-} catch {
-  console.error("Schema push failed.");
+console.log("Connecting to Turso...");
+console.log("URL:", url.replace(/\/\/([^/]+)@/, "//***@"));
+
+const db = createClient({ url });
+
+// Read the SQL migration file
+const migrationPath = path.resolve(__dirname, "../drizzle/0000_create_all_tables.sql");
+const sql = fs.readFileSync(migrationPath, "utf8");
+
+if (!sql.trim()) {
+  console.error("ERROR: Migration file is empty");
+  await db.close();
   process.exit(1);
 }
+
+// Split into individual statements and execute
+const statements = sql
+  .split(";")
+  .map((s) => s.trim())
+  .filter((s) => s.length > 0);
+
+console.log(`Executing ${statements.length} statements...`);
+
+for (const stmt of statements) {
+  if (stmt.startsWith("--") || stmt.startsWith("/*")) continue;
+  try {
+    await db.execute(stmt);
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    // Ignore "already exists" errors (idempotent)
+    if (msg.includes("already exists") || msg.includes("already exists")) {
+      console.log(`  SKIP (exists): ${stmt.substring(0, 60)}...`);
+    } else {
+      console.error(`  FAIL: ${stmt.substring(0, 80)}...`);
+      console.error(`  Error: ${msg}`);
+      await db.close();
+      process.exit(1);
+    }
+  }
+}
+
+await db.close();
+console.log("Schema synced to Turso.");
