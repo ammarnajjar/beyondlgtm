@@ -12,11 +12,16 @@ if (!url) {
 }
 
 console.log("Connecting to Turso...");
-console.log("URL:", url.replace(/\/\/([^/]+)@/, "//***@").replace(/authToken=[^&]*/, "authToken=***"));
+console.log("DATABASE_URL:", url.replace(/\/\/([^/]+)@/, "//***@").replace(/authToken=[^&]*/, "authToken=***"));
+console.log("TURSO_AUTH_TOKEN set:", authToken ? "yes" : "no");
+
+// If authToken is provided, append it to the URL for Turso HTTP API
+const finalUrl = authToken ? `${url}${url.includes("?") ? "&" : "?"}authToken=${authToken}` : url;
+
+console.log("Final URL:", finalUrl.replace(/\/\/([^/]+)@/, "//***@").replace(/authToken=[^&]*/, "authToken=***"));
 
 const db = createClient({
-  url,
-  ...(authToken ? { authToken } : {}),
+  url: finalUrl,
 });
 
 // Read the SQL migration file
