@@ -1,6 +1,7 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"main": ".open-next/worker.js",
+	"name": "beyondlgtm",
 	"compatibility_date": "2026-12-03",
 	"compatibility_flags": [
 		"nodejs_compat",
