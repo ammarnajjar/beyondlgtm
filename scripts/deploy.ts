@@ -3,15 +3,23 @@
 // Using Bun.spawn for wrangler instead of importing from @opennextjs/cloudflare source
 // because Bun does not resolve those ESM paths reliably in the CI environment.
 
-const r1 = await Bun.spawnSync(["bun", "scripts/migrate.ts"], { env: { ...Bun.env } });
-if (r1.exitCode !== 0) process.exit(1);
+const env = { ...Bun.env };
 
-const r2 = await Bun.spawnSync(["bun", "scripts/seed-scenarios.ts"], { env: { ...Bun.env } });
-if (r2.exitCode !== 0) process.exit(1);
+function step(name: string, cmd: string[], opts?: Bun.SpawnOptions): Bun.ExitContext {
+  console.log(`\n>>> ${name}`);
+  return Bun.spawnSync(cmd, { env, ...opts });
+}
 
-const r3 = await Bun.spawnSync(["bun", "x", "opennextjs-cloudflare", "build"], { env: { ...Bun.env } });
-if (r3.exitCode !== 0) process.exit(1);
+const r1 = step("Migrating database", ["bun", "scripts/migrate.ts"]);
+if (r1.exitCode !== 0) { console.error(r1.stderr); process.exit(1); }
 
-// Deploy with --keep-vars to preserve existing dashboard env vars
-const r4 = await Bun.spawnSync(["bun", "x", "opennextjs-cloudflare", "deploy", "--", "--keep-vars"], { env: { ...Bun.env } });
+const r2 = step("Seeding scenarios", ["bun", "scripts/seed-scenarios.ts"]);
+if (r2.exitCode !== 0) { console.error(r2.stderr); process.exit(1); }
+
+const r3 = step("Building for Cloudflare", ["bun", "x", "opennextjs-cloudflare", "build"]);
+if (r3.exitCode !== 0) { console.error(r3.stderr); process.exit(1); }
+
+const r4 = step("Deploying to Cloudflare Workers", [
+  "bun", "x", "opennextjs-cloudflare", "deploy", "--", "--keep-vars",
+]);
 process.exit(r4.exitCode);
