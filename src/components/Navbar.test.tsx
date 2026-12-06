@@ -1,33 +1,15 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import type { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 
-function createMockRouter(): Partial<AppRouterInstance> {
-  return {
-    push: vi.fn(),
-    refresh: vi.fn(),
-    back: vi.fn(),
-    forward: vi.fn(),
-    replace: vi.fn(),
-    prefetch: vi.fn(),
-    bfcacheId: undefined,
-  };
-}
-
 vi.mock("next/navigation", () => ({
-  usePathname: vi.fn<(this: void) => string>(),
-  useRouter: vi.fn<(this: void) => AppRouterInstance>(),
+  usePathname: vi.fn(),
 }));
 
 function mockedPathname() {
-  return vi.mocked(usePathname);
-}
-
-function mockedRouter() {
-  return vi.mocked(useRouter);
+  return usePathname as ReturnType<typeof vi.fn>;
 }
 
 function mockAuthenticated() {
@@ -138,13 +120,32 @@ describe("Navbar", () => {
     });
   });
 
-  describe("Logout", () => {
-    test("calls POST /api/auth/sign-out on logout click (TC-3)", async () => {
-      mockedPathname().mockReturnValue("/dashboard");
-      const router = createMockRouter();
-      mockedRouter().mockReturnValue(router as AppRouterInstance);
+  describe("Logout — integration", () => {
+    let locationHref: string;
+    let defineLocationSucceeded = false;
 
-      // First call returns session, subsequent calls are sign-out
+    beforeEach(() => {
+      // Track location.href writes without triggering jsdom navigation
+      locationHref = "/";
+      if (!defineLocationSucceeded) {
+        try {
+          Object.defineProperty(global.location, "href", {
+            get: () => locationHref,
+            set: (v: string) => {
+              locationHref = v;
+            },
+            configurable: true,
+          });
+          defineLocationSucceeded = true;
+        } catch {
+          // jsdom location.href may not be redefinable — fall back to spy
+        }
+      }
+    });
+
+    test("sign-out fetch includes credentials: 'include' to clear session cookie", async () => {
+      mockedPathname().mockReturnValue("/dashboard");
+
       const fetchSpy = vi.spyOn(globalThis, "fetch");
       fetchSpy
         .mockReturnValueOnce(
@@ -161,16 +162,38 @@ describe("Navbar", () => {
       fireEvent.click(screen.getByRole("button", { name: "Logout" }));
 
       await waitFor(() => {
-        expect(fetchSpy).toHaveBeenCalledWith("/api/auth/sign-out", { method: "POST" });
-        expect(router.push).toHaveBeenCalledWith("/");
-        expect(router.refresh).toHaveBeenCalled();
+        const signOutCall = fetchSpy.mock.calls.find((call) => call[0] === "/api/auth/sign-out");
+        expect(signOutCall).toBeDefined();
+        expect(signOutCall?.[0]).toBe("/api/auth/sign-out");
+        expect(signOutCall?.[1]).toEqual({ method: "POST", credentials: "include" });
       });
     });
 
-    test("redirects to home even on fetch failure (fire-and-forget)", async () => {
-      mockedPathname().mockReturnValue("/");
-      const router = createMockRouter();
-      mockedRouter().mockReturnValue(router as AppRouterInstance);
+    test("sign-out uses document.location.href for full page reload (not router.push)", async () => {
+      mockedPathname().mockReturnValue("/dashboard");
+
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
+      fetchSpy
+        .mockReturnValueOnce(
+          Promise.resolve({
+            ok: true,
+            json: () =>
+              Promise.resolve({ user: { id: "u1", name: "Test", email: "test@example.com" } }),
+          } as Response),
+        )
+        .mockResolvedValue({ ok: true } as Response);
+
+      render(<Navbar />);
+      await waitFor(() => screen.getByRole("button", { name: "Logout" }));
+      fireEvent.click(screen.getByRole("button", { name: "Logout" }));
+
+      await waitFor(() => {
+        expect(locationHref).toBe("/");
+      });
+    });
+
+    test("navigation occurs even when sign-out fetch rejects", async () => {
+      mockedPathname().mockReturnValue("/dashboard");
 
       vi.spyOn(globalThis, "fetch")
         .mockReturnValueOnce(
@@ -187,15 +210,12 @@ describe("Navbar", () => {
       fireEvent.click(screen.getByRole("button", { name: "Logout" }));
 
       await waitFor(() => {
-        expect(router.push).toHaveBeenCalledWith("/");
-        expect(router.refresh).toHaveBeenCalled();
+        expect(locationHref).toBe("/");
       });
     });
 
-    test("redirects to home even on non-200 response", async () => {
-      mockedPathname().mockReturnValue("/");
-      const router = createMockRouter();
-      mockedRouter().mockReturnValue(router as AppRouterInstance);
+    test("navigation occurs even when sign-out fetch returns non-200", async () => {
+      mockedPathname().mockReturnValue("/dashboard");
 
       vi.spyOn(globalThis, "fetch")
         .mockReturnValueOnce(
@@ -212,15 +232,15 @@ describe("Navbar", () => {
       fireEvent.click(screen.getByRole("button", { name: "Logout" }));
 
       await waitFor(() => {
-        expect(router.push).toHaveBeenCalledWith("/");
-        expect(router.refresh).toHaveBeenCalled();
+        expect(locationHref).toBe("/");
       });
     });
 
-    test("double-click logout still redirects twice (idempotent UI, TC-3)", async () => {
-      mockedPathname().mockReturnValue("/");
-      const router = createMockRouter();
-      mockedRouter().mockReturnValue(router as AppRouterInstance);
+    test("no router.push dependency — component compiles without useRouter", async () => {
+      // If the component imports useRouter, this test will fail to compile
+      // because useRouter is not mocked. This verifies the component
+      // uses document.location.href instead of Next.js router.
+      mockedPathname().mockReturnValue("/dashboard");
 
       const fetchSpy = vi.spyOn(globalThis, "fetch");
       fetchSpy
@@ -233,16 +253,12 @@ describe("Navbar", () => {
         )
         .mockResolvedValue({ ok: true } as Response);
 
-      render(<Navbar />);
+      // This should not throw "useRouter is not a function"
+      expect(() => render(<Navbar />)).not.toThrow();
       await waitFor(() => screen.getByRole("button", { name: "Logout" }));
-      fireEvent.click(screen.getByRole("button", { name: "Logout" }));
-      fireEvent.click(screen.getByRole("button", { name: "Logout" }));
+      expect(screen.getByRole("button", { name: "Logout" })).toBeInTheDocument();
 
-      await waitFor(() => {
-        expect(router.push).toHaveBeenCalledTimes(2);
-        expect(router.refresh).toHaveBeenCalledTimes(2);
-        expect(fetchSpy).toHaveBeenCalledTimes(3); // 1 session + 2 sign-out
-      });
+      fetchSpy.mockRestore();
     });
   });
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -12,7 +12,6 @@ interface SessionData {
 export function Navbar(): React.JSX.Element {
   const pathname = usePathname();
   const isDashboard = pathname === "/dashboard";
-  const router = useRouter();
   const [session, setSession] = useState<SessionData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -39,10 +38,12 @@ export function Navbar(): React.JSX.Element {
   }, []);
 
   function handleSignOut(): void {
-    fetch("/api/auth/sign-out", { method: "POST" })
+    fetch("/api/auth/sign-out", {
+      method: "POST",
+      credentials: "include",
+    })
       .finally(() => {
-        router.push("/");
-        router.refresh();
+        document.location.href = "/";
       })
       .catch(() => {});
   }
