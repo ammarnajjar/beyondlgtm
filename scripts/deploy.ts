@@ -1,8 +1,7 @@
-// Deploy script: migrations -> seed -> build -> deploy
+// Production deploy script: migrations -> seed -> build -> deploy
 // Uses --keep-vars to preserve Cloudflare dashboard env vars (wrangler wipes them by default).
 // Uses --autoconfig false to bypass OpenNext detection (wrangler would call opennextjs-cloudflare deploy).
-// Uses wrangler preview for feature branches (isolated preview env).
-// Uses wrangler deploy for main branch (production).
+// Preview branches are handled by `bun run deploy:preview` (wrangler preview), not this script.
 
 const env = { ...Bun.env };
 
@@ -16,19 +15,23 @@ function step(name: string, cmd: string[], opts?: Bun.SpawnOptions): Bun.ExitCon
   return result;
 }
 
-const branch = process.env.CF_PAGES_BRANCH ?? process.env.GITHUB_HEAD_REF ?? "main";
-const isMain = branch === "main";
+// Workers Builds sets WORKERS_CI_BRANCH. CF_PAGES_* only exists on Pages.
+const branch =
+  process.env.WORKERS_CI_BRANCH ??
+  process.env.CF_PAGES_BRANCH ??
+  process.env.GITHUB_HEAD_REF ??
+  "main";
 
-const r1 = step("Migrating database", ["bun", "scripts/migrate.ts"]);
-const r2 = step("Seeding scenarios", ["bun", "scripts/seed-scenarios.ts"]);
-step("Building for Cloudflare", ["bun", "x", "opennextjs-cloudflare", "build"]);
-
-if (isMain) {
-  step("Deploying to Cloudflare Workers (production)", [
-    "bun", "x", "wrangler", "deploy", "--autoconfig", "false", "--keep-vars",
-  ]);
-} else {
-  step("Deploying to Cloudflare Workers (preview)", [
-    "bun", "x", "wrangler", "preview", "--autoconfig", "false", "--keep-vars",
-  ]);
+if (branch !== "main") {
+  console.error(
+    `Branch "${branch}" is not the production branch. Use "bun run deploy:preview" (wrangler preview) for preview builds.`,
+  );
+  process.exit(1);
 }
+
+step("Migrating database", ["bun", "scripts/migrate.ts"]);
+step("Seeding scenarios", ["bun", "scripts/seed-scenarios.ts"]);
+step("Building for Cloudflare", ["bun", "x", "opennextjs-cloudflare", "build"]);
+step("Deploying to Cloudflare Workers (production)", [
+  "bun", "x", "wrangler", "deploy", "--autoconfig", "false", "--keep-vars",
+]);
