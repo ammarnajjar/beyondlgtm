@@ -213,7 +213,7 @@ export const viewport: Viewport = {
 
 ## Test Plan
 
-### Manual Testing
+### Manual Testing (requires real device)
 
 - [ ] Visit deployed site on Android Chrome → "Add to Home Screen" CTA appears after 30s + 1 tap
 - [ ] After install, app opens in standalone mode (no browser chrome)
@@ -223,6 +223,8 @@ export const viewport: Viewport = {
 - [ ] After iOS install, app opens in standalone mode
 - [ ] SW update triggers "Update available — tap to reload" banner
 - [ ] Lighthouse PWA score ≥ 90
+
+**Note:** These require physical iOS/Android devices. E2E tests (`e2e/pwa.spec.ts`) cover 54 programmatic checks that pass in CI. Manual testing validates real install flow, standalone mode behavior, and offline UX.
 
 ### E2E Tests (`e2e/pwa.spec.ts`) — 54/54 pass
 

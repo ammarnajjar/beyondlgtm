@@ -362,16 +362,17 @@ Placed at the bottom of the home page (`src/app/page.tsx`). Uses the existing `B
 
 **File inventory**
 
-| File | Action | Description |
+| File | Status | Description |
 |---|---|---|
-| `src/app/layout.tsx` | **edit** | Enhanced metadata: base, template, openGraph, twitter, robots default |
-| `src/app/page.tsx` | **edit** | Page-specific metadata + Organization + WebSite JSON-LD + `<AppFooter />` |
-| `src/app/(protected)/challenge/[slug]/page.tsx` | **edit** | Add Course JSON-LD (keep noindex) |
-| `src/app/robots.ts` | **create** | Crawl rules + sitemap reference |
-| `src/app/sitemap.ts` | **create** | Homepage sitemap entry |
-| `src/app/opengraph-image.tsx` | **create** | Branded OG image (1200x630, JSX-based) |
-| `src/lib/seo.tsx` | **create** | `JsonLd` component + env-based URL helper |
-| `src/components/AppFooter.tsx` | **create** | Footer with copyright + version badge from package.json |
+| `src/components/AppFooter.tsx` | ✅ done | Footer with copyright + version badge from package.json |
+| `src/app/page.tsx` | ✅ done | Footer placed at bottom of home page |
+| `src/app/layout.tsx` | ⏳ pending | Enhanced metadata: base, template, openGraph, twitter, robots default |
+| `src/app/page.tsx` | ⏳ pending | Page-specific metadata + Organization + WebSite JSON-LD |
+| `src/app/(protected)/challenge/[slug]/page.tsx` | ⏳ pending | Add Course JSON-LD (keep noindex) |
+| `src/app/robots.ts` | ⏳ pending | Crawl rules + sitemap reference |
+| `src/app/sitemap.ts` | ⏳ pending | Homepage sitemap entry |
+| `src/app/opengraph-image.tsx` | ⏳ pending | Branded OG image (1200x630, JSX-based) |
+| `src/lib/seo.tsx` | ⏳ pending | `JsonLd` component + env-based URL helper |
 
 ---
 
@@ -390,21 +391,29 @@ NEXT_PUBLIC_SITE_URL=https://beyondlgtm.com
 
 ## Verification checklist
 
-### Automated
-- [ ] `bun run build` succeeds
+### Automated (AppFooter — done)
+- [x] `AppFooter.tsx` renders without errors
+- [x] Version reads from `package.json` at server render time
+- [x] Footer placed at bottom of home page (`src/app/page.tsx`)
+- [x] Build succeeds with footer (`bun run build`)
+- [x] Tests pass (`bun run test` — 299/299)
+- [x] Lint clean (`bun run lint`)
+
+### Automated (SEO core — pending)
+- [ ] `bun run build` succeeds with all SEO files
 - [ ] `curl -s https://beyondlgtm.najjarammar.workers.dev/robots.txt` returns correct rules
 - [ ] `curl -s https://beyondlgtm.najjarammar.workers.dev/sitemap.xml` returns valid XML
 - [ ] `curl -s https://beyondlgtm.najjarammar.workers.dev/ | grep -E "<title>|<meta name" | head -10` shows metadata
 - [ ] `curl -s https://beyondlgtm.najjarammar.workers.dev/challenge/the-production-regression | grep -i "noindex"` confirms noindex
 
-### Manual
+### Manual (SEO core — pending)
 - [ ] Google Rich Results Test passes for homepage (Organization + WebSite)
 - [ ] Twitter Card Validator shows preview for `https://beyondlgtm.com`
 - [ ] Open Graph Debugger (facebook/debug) shows correct preview
 - [ ] Chrome DevTools > Lighthouse > SEO category passes (score 100)
 - [ ] `curl -I https://beyondlgtm.najjarammar.workers.dev/og-image.png` — 200 OK (fallback test)
 
-### Post-deployment
+### Post-deployment (SEO core — pending)
 - [ ] Submit sitemap to Google Search Console
 - [ ] Submit sitemap to Bing Webmaster Tools
 - [ ] Verify domain ownership in Google Search Console
