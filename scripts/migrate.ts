@@ -3,6 +3,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 const url = process.env.DATABASE_URL;
+const authToken = process.env.TURSO_AUTH_TOKEN;
+
 if (!url) {
   console.error("ERROR: DATABASE_URL not set.");
   console.error("Available env keys:", Object.keys(process.env).filter((k) => k.includes("DATABASE") || k.includes("TURSO")).join(", ") || "(none)");
@@ -10,9 +12,12 @@ if (!url) {
 }
 
 console.log("Connecting to Turso...");
-console.log("URL:", url.replace(/\/\/([^/]+)@/, "//***@"));
+console.log("URL:", url.replace(/\/\/([^/]+)@/, "//***@").replace(/authToken=[^&]*/, "authToken=***"));
 
-const db = createClient({ url });
+const db = createClient({
+  url,
+  ...(authToken ? { authToken } : {}),
+});
 
 // Read the SQL migration file
 const migrationPath = path.resolve(__dirname, "../drizzle/0000_create_all_tables.sql");

@@ -7,7 +7,10 @@ let _db: ReturnType<typeof drizzle>;
 function getClient(): ReturnType<typeof createClient> {
   if (!_client) {
     const url = process.env.DATABASE_URL || "file:./dev.db";
-    _client = createClient({ url });
+    _client = createClient({
+      url,
+      ...(process.env.TURSO_AUTH_TOKEN ? { authToken: process.env.TURSO_AUTH_TOKEN } : {}),
+    });
   }
   return _client;
 }
