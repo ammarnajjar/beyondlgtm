@@ -9,7 +9,7 @@ import { JsonLd, siteUrl } from "@/lib/seo";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Engineering Judgment Practice — Interactive Technical Challenges",
+  title: "Engineering Judgment Practice — Interactive Technical Challenges | BeyondLGTM",
   description:
     "BeyondLGTM helps practicing engineers sharpen their decision-making " +
     "with realistic, interactive technical scenarios. Incident response, " +

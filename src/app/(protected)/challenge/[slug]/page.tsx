@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return { title: "Challenge Not Found" };
   }
   return {
-    title: `${scenario.title} | BeyondLGTM`,
+    title: scenario.title,
     robots: "noindex",
   };
 }
