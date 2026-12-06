@@ -20,6 +20,10 @@ export const auth = betterAuth({
   }),
   secret: process.env.BETTER_AUTH_SECRET,
   emailAndPassword: { enabled: false },
+  baseURL: {
+    allowedHosts: ["*.najjarammar.workers.dev", "beyondlgtm.com"],
+    fallback: process.env.BETTER_AUTH_URL || "http://localhost:3000",
+  },
   trustedOrigins: getTrustedOrigins(),
   advanced: {
     useSecureCookies: process.env.NODE_ENV === "production",
