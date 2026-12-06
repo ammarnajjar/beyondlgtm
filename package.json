@@ -6,6 +6,7 @@
   "scripts": {
     "build": "bun scripts/validate-scenarios.ts && next build",
     "dev": "npx drizzle-kit push && bun scripts/seed-scenarios.ts && next dev",
+    "magic-link-dump": "bun scripts/magic-link-dump.ts",
     "start": "next start",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",

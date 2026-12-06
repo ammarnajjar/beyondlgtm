@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { user, account, session, courses, challenges, packs, userPacks, users, userProgress, userSessions, userStepResponses } from "./schema";
+import { user, account, session, courses, challenges, packs, userPacks, userProgress, userSessions, userStepResponses } from "./schema";
 
 export const accountRelations = relations(account, ({one}) => ({
 	user: one(user, {
@@ -11,6 +11,9 @@ export const accountRelations = relations(account, ({one}) => ({
 export const userRelations = relations(user, ({many}) => ({
 	accounts: many(account),
 	sessions: many(session),
+	userPacks: many(userPacks),
+	userProgresses: many(userProgress),
+	userSessions: many(userSessions),
 }));
 
 export const sessionRelations = relations(session, ({one}) => ({
@@ -38,9 +41,9 @@ export const userPacksRelations = relations(userPacks, ({one}) => ({
 		fields: [userPacks.packId],
 		references: [packs.id]
 	}),
-	user: one(users, {
+	user: one(user, {
 		fields: [userPacks.userId],
-		references: [users.id]
+		references: [user.id]
 	}),
 }));
 
@@ -48,20 +51,14 @@ export const packsRelations = relations(packs, ({many}) => ({
 	userPacks: many(userPacks),
 }));
 
-export const usersRelations = relations(users, ({many}) => ({
-	userPacks: many(userPacks),
-	userProgresses: many(userProgress),
-	userSessions: many(userSessions),
-}));
-
 export const userProgressRelations = relations(userProgress, ({one}) => ({
 	challenge: one(challenges, {
 		fields: [userProgress.challengeId],
 		references: [challenges.id]
 	}),
-	user: one(users, {
+	user: one(user, {
 		fields: [userProgress.userId],
-		references: [users.id]
+		references: [user.id]
 	}),
 }));
 
@@ -70,9 +67,9 @@ export const userSessionsRelations = relations(userSessions, ({one, many}) => ({
 		fields: [userSessions.challengeId],
 		references: [challenges.id]
 	}),
-	user: one(users, {
+	user: one(user, {
 		fields: [userSessions.userId],
-		references: [users.id]
+		references: [user.id]
 	}),
 	userStepResponses: many(userStepResponses),
 }));
