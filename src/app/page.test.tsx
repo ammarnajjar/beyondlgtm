@@ -69,7 +69,7 @@ describe("Home page — session redirect", () => {
     const result = await Home.default();
 
     expect(mockRedirect).not.toHaveBeenCalled();
-    expect(result.props.children.props.className).toContain("text-center");
+    expect(result.props.children[0].props.className).toContain("text-center");
   });
 
   test("redirects when session cookie has any session-like name", async () => {
