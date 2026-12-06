@@ -49,10 +49,10 @@ export function Login({ isDev: propIsDev, email: propEmail }: { isDev?: boolean;
     }
 
     try {
-      const resp = await fetch("/api/auth/signin/magic-link", {
+      const resp = await fetch("/api/auth/sign-in/magic-link", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, callbackURL: "/dashboard" }),
         credentials: "include",
       });
 

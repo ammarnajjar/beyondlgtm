@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { magicLink } from "better-auth/plugins";
 import { account, session, user, verification } from "@/drizzle/schema";
 import { db } from "./db";
 
@@ -23,42 +24,43 @@ export const auth = betterAuth({
   advanced: {
     useSecureCookies: process.env.NODE_ENV === "production",
   },
-  magicLink: {
-    disabled: false,
-    sendMagicLink: async ({
-      email,
-      url,
-      token: _token,
-    }: {
-      email: string;
-      url: string;
-      token: string;
-    }): Promise<void> => {
-      if (isDev) {
-        console.log(`Magic Link for ${email}: ${url}`);
-        return;
-      }
-      const apiKey = process.env.RESEND_API_KEY;
-      if (!apiKey) return;
+  plugins: [
+    magicLink({
+      sendMagicLink: async ({
+        email,
+        url,
+        token: _token,
+      }: {
+        email: string;
+        url: string;
+        token: string;
+      }): Promise<void> => {
+        console.log(`[sendMagicLink] email=${email} url=${url}`);
+        if (isDev) {
+          return;
+        }
+        const apiKey = process.env.RESEND_API_KEY;
+        if (!apiKey) return;
 
-      try {
-        await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${apiKey}`,
-          },
-          body: JSON.stringify({
-            from: "BeyondLGTM <noreply@beyondlgtm.com>",
-            to: [email],
-            subject: "Your BeyondLGTM login link",
-            html: `<p>Click to sign in: <a href="${url}">${url}</a></p>`,
-          }),
-        });
-      } catch (error) {
-        console.error("Failed to send magic link email:", error);
-      }
-    },
-    expiresIn: 900,
-  },
+        try {
+          await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${apiKey}`,
+            },
+            body: JSON.stringify({
+              from: "BeyondLGTM <noreply@beyondlgtm.com>",
+              to: [email],
+              subject: "Your BeyondLGTM login link",
+              html: `<p>Click to sign in: <a href="${url}">${url}</a></p>`,
+            }),
+          });
+        } catch (error) {
+          console.error("Failed to send magic link email:", error);
+        }
+      },
+      expiresIn: 900,
+    }),
+  ],
 });
