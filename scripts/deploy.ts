@@ -7,19 +7,17 @@ const env = { ...Bun.env };
 
 function step(name: string, cmd: string[], opts?: Bun.SpawnOptions): Bun.ExitContext {
   console.log(`\n>>> ${name}`);
-  return Bun.spawnSync(cmd, { env, ...opts });
+  const result = Bun.spawnSync(cmd, { env, stdout: "inherit", stderr: "inherit", ...opts });
+  if (result.exitCode !== 0) {
+    console.error(`\n!!! ${name} failed (exit code ${result.exitCode})`);
+    process.exit(1);
+  }
+  return result;
 }
 
 const r1 = step("Migrating database", ["bun", "scripts/migrate.ts"]);
-if (r1.exitCode !== 0) { console.error(r1.stderr); process.exit(1); }
-
 const r2 = step("Seeding scenarios", ["bun", "scripts/seed-scenarios.ts"]);
-if (r2.exitCode !== 0) { console.error(r2.stderr); process.exit(1); }
-
 const r3 = step("Building for Cloudflare", ["bun", "x", "opennextjs-cloudflare", "build"]);
-if (r3.exitCode !== 0) { console.error(r3.stderr); process.exit(1); }
-
-const r4 = step("Deploying to Cloudflare Workers", [
+step("Deploying to Cloudflare Workers", [
   "bun", "x", "opennextjs-cloudflare", "deploy", "--", "--keep-vars",
 ]);
-process.exit(r4.exitCode);
