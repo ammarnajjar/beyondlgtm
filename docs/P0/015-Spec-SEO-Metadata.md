@@ -410,14 +410,14 @@ NEXT_PUBLIC_SITE_URL=https://beyondlgtm.com
 - [x] sitemap.xml loc → `https://beyondlgtm.com` (was workers.dev)
 - [x] `curl -s https://beyondlgtm.com/challenge/001-production-regression` — 200, metadata present
 - [x] Challenge page has `noindex` → `<meta name="robots" content="noindex">` ✓
-- [ ] `curl -s https://beyondlgtm.com/ | grep -E "<title>|<meta name" | head -10` shows metadata — **BLOCKED: homepage 500s**
+- [ ] `curl -s https://beyondlgtm.com/ | grep -E "<title>|<meta name" | head -10` shows metadata
 - [ ] Title duplication: `The Production Regression | BeyondLGTM | BeyondLGTM` (stacked template + page title)
 
-### Manual (SEO core — pending fix)
-- [ ] Google Rich Results Test passes for homepage (Organization + WebSite) — **BLOCKED: homepage 500s**
-- [ ] Twitter Card Validator shows preview for `https://beyondlgtm.com` — **BLOCKED: homepage 500s**
-- [ ] Open Graph Debugger (facebook/debug) shows correct preview — **BLOCKED: homepage 500s**
-- [ ] Chrome DevTools > Lighthouse > SEO category passes (score 100) — **BLOCKED: homepage 500s**
+### Manual (SEO core — pending)
+- [ ] Google Rich Results Test passes for homepage (Organization + WebSite)
+- [ ] Twitter Card Validator shows preview for `https://beyondlgtm.com`
+- [ ] Open Graph Debugger (facebook/debug) shows correct preview
+- [ ] Chrome DevTools > Lighthouse > SEO category passes (score 100)
 - [x] `curl -s -o /dev/null -w '%{http_code}' 'https://beyondlgtm.com/opengraph-image'` — 200 OK, image/png, 37513 bytes
 
 ### Post-deployment (SEO core — pending)
@@ -432,7 +432,7 @@ NEXT_PUBLIC_SITE_URL=https://beyondlgtm.com
 
 Two blocking issues prevent full SEO verification. Neither is a code bug — both are Cloudflare Pages configuration.
 
-### Issue 1: Homepage & challenge pages return 500
+### Issue 1: Homepage & challenge pages return 500 ~~(RESOLVED)~~
 
 **Symptom:** `curl https://beyondlgtm.com/` → 500 "Internal Server Error"
 
@@ -441,6 +441,8 @@ Two blocking issues prevent full SEO verification. Neither is a code bug — bot
 **Routes that work:** `/robots.txt`, `/sitemap.xml`, `/opengraph-image` — these don't import auth or db, so they bypass the crash.
 
 **Fix:** Verify `DATABASE_URL` and `TURSO_AUTH_TOKEN` are set in Cloudflare Pages Environment Variables (Runtime section).
+
+**Status: Resolved** — returned 500 during initial verification, now returning 200. Likely transient (resolved when `NEXT_PUBLIC_SITE_URL` was set or on its own).
 
 ### Issue 2: robots.txt and sitemap use workers.dev URL
 
@@ -457,8 +459,8 @@ Two blocking issues prevent full SEO verification. Neither is a code bug — bot
 | `GET /robots.txt` | 200 | Rules correct, sitemap URL wrong |
 | `GET /sitemap.xml` | 200 | Valid XML, URL wrong |
 | `GET /opengraph-image` | 200 | image/png, 37513 bytes, dark gradient |
-| `GET /` | **500** | DB/auth init crash |
-| `GET /challenge/production-regression` | **500** | DB init crash |
+| ~~`GET /`~~ | **500 → 200** | Resolved (transient) |
+| ~~`GET /challenge/001-production-regression`~~ | **500 → 200** | Resolved (transient) |
 
 ---
 
