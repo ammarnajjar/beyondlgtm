@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // PPR disabled: Next.js 16 PPR/Cache Components uses setTimeout which deadlocks
+  // on Cloudflare Workers runtime. Force dynamic rendering instead.
   cacheComponents: false,
   partialPrefetching: false,
   turbopack: {

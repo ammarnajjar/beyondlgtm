@@ -658,7 +658,64 @@ Stripe Managed Payments - handles checkout, VAT, webhooks
 
 ---
 
-## 19. Not Included (Out of Scope)
+## 19. Troubleshooting: PPR/Cache Components Deadlock on Cloudflare Workers
+
+### Symptom
+
+- Deployed site returns Error 1101 "Worker threw exception" or 500 Internal Server Error
+- Cloudflare observability shows ~100ms wall time with `outcome: "exception"`
+- No response body generated. All routes hanging.
+- Build outputs warning: "Next.js cannot guarantee that Cache Components will run as expected due to the current runtime's implementation of `setTimeout()`"
+
+### Root Cause
+
+Next.js 16 PPR (Partial Prerendering) relies on `setTimeout` behavior for its cache component system. Cloudflare Workers runtime does not fully implement `setTimeout` in the way Next.js expects. This causes the worker to deadlock before it can generate any response.
+
+PPR features affected:
+- `cacheComponents: true` (default in Next.js 16)
+- `partialPrefetching: true`
+- `instant: true/false` in page exports (PPR-specific feature flag)
+
+### Fix
+
+**Always disable PPR features when deploying to Cloudflare Workers:**
+
+1. `next.config.ts`: Set `cacheComponents: false` and `partialPrefetching: false`
+2. Page files: Use `export const dynamic = "force-dynamic"` instead of `export const instant = false`
+
+```ts
+// next.config.ts
+const nextConfig: NextConfig = {
+  cacheComponents: false,    // NOT true
+  partialPrefetching: false, // NOT true
+  // ...
+};
+```
+
+```ts
+// src/app/page.tsx
+export const dynamic = "force-dynamic"; // Use this, NOT instant
+export default function Home() { /* ... */ }
+```
+
+### Why This Tradeoff Is Acceptable
+
+- PPR gives static/ISR rendering for pages. Disabling it forces dynamic server-rendered-on-demand.
+- At launch traffic levels (hundreds of DAU), dynamic rendering adds negligible overhead.
+- PPR does not work on Cloudflare Workers. There is no partial fix.
+
+### How to Test Locally
+
+```bash
+npx opennextjs-cloudflare build
+npx wrangler dev --port 8787
+curl -s -o /dev/null -w "%{http_code} %{time_total}s" http://localhost:8787/
+# Should return 200 in < 1s, NOT hang/timeout
+```
+
+---
+
+## 20. Not Included (Out of Scope)
 
 | Item | Reason | When to Consider |
 |---|---|---|
