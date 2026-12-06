@@ -114,7 +114,7 @@ async function seedScenarios(): Promise<void> {
         levelNumber: data.level,
         jsonContent: JSON.stringify(data),
         courseId,
-        createdAt: new Date().toISOString(),
+        createdAt: new Date(),
       })
       .onConflictDoUpdate({
         target: challenges.slug,
