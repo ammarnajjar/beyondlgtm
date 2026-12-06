@@ -1,14 +1,7 @@
 -- Full database schema for Turso.
 -- Generated: 2026-12-06
 -- Idempotent: safe to run multiple times.
-
-CREATE TABLE IF NOT EXISTS `users` (
-	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
-	`email` text NOT NULL,
-	`created_at` text NOT NULL,
-	`is_marketing_consent` integer
-);
-CREATE UNIQUE INDEX IF NOT EXISTS `users_email_unique` ON `users` (`email`);
+-- Uses single user table from Better Auth (text id, name, email, etc).
 
 CREATE TABLE IF NOT EXISTS `user` (
 	`id` text PRIMARY KEY NOT NULL,
@@ -82,7 +75,7 @@ CREATE TABLE IF NOT EXISTS `challenges` (
 	`course_id` integer NOT NULL,
 	`level_number` integer NOT NULL,
 	`json_content` text NOT NULL,
-	`created_at` text NOT NULL,
+	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
 	FOREIGN KEY (`course_id`) REFERENCES `courses`(`id`) ON UPDATE no action ON DELETE no action
 );
 CREATE UNIQUE INDEX IF NOT EXISTS `challenges_slug_unique` ON `challenges` (`slug`);
@@ -94,30 +87,30 @@ CREATE TABLE IF NOT EXISTS `packs` (
 	`price` integer NOT NULL,
 	`stripe_mp_product_id` text,
 	`courses_included` text,
-	`created_at` text NOT NULL
+	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS `packs_slug_unique` ON `packs` (`slug`);
 
 CREATE TABLE IF NOT EXISTS `user_sessions` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
-	`user_id` integer NOT NULL,
+	`user_id` text NOT NULL,
 	`challenge_id` integer,
-	`started_at` text NOT NULL,
-	`completed_at` text,
+	`started_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
+	`completed_at` integer,
 	`total_score` integer DEFAULT 0 NOT NULL,
 	`steps_completed` integer DEFAULT 0 NOT NULL,
-	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`challenge_id`) REFERENCES `challenges`(`id`) ON UPDATE no action ON DELETE no action
 );
 
 CREATE TABLE IF NOT EXISTS `user_packs` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
-	`user_id` integer NOT NULL,
+	`user_id` text NOT NULL,
 	`pack_id` integer NOT NULL,
-	`purchased_at` text NOT NULL,
-	`expires_at` text,
-	`created_at` text NOT NULL,
-	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE no action,
+	`purchased_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
+	`expires_at` integer,
+	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
+	FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`pack_id`) REFERENCES `packs`(`id`) ON UPDATE no action ON DELETE no action
 );
 
@@ -129,18 +122,18 @@ CREATE TABLE IF NOT EXISTS `user_step_responses` (
 	`analysis_text` text,
 	`ai_score` integer,
 	`ai_feedback` text,
-	`created_at` text NOT NULL,
+	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
 	FOREIGN KEY (`session_id`) REFERENCES `user_sessions`(`id`) ON UPDATE no action ON DELETE no action
 );
 
 CREATE TABLE IF NOT EXISTS `user_progress` (
-	`user_id` integer NOT NULL,
+	`user_id` text NOT NULL,
 	`challenge_id` integer NOT NULL,
 	`completed` integer DEFAULT false NOT NULL,
 	`unlocked` integer DEFAULT false NOT NULL,
 	`score` integer,
-	`completed_at` text,
+	`completed_at` integer,
 	PRIMARY KEY(`user_id`, `challenge_id`),
 	FOREIGN KEY (`challenge_id`) REFERENCES `challenges`(`id`) ON UPDATE no action ON DELETE cascade,
-	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade
+	FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE cascade
 );
