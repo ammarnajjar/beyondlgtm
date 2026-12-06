@@ -19,5 +19,5 @@ const r1 = step("Migrating database", ["bun", "scripts/migrate.ts"]);
 const r2 = step("Seeding scenarios", ["bun", "scripts/seed-scenarios.ts"]);
 const r3 = step("Building for Cloudflare", ["bun", "x", "opennextjs-cloudflare", "build"]);
 step("Deploying to Cloudflare Workers", [
-  "bun", "x", "opennextjs-cloudflare", "deploy", "--", "--keep-vars",
+  "bun", "x", "opennextjs-cloudflare", "deploy", "--name=beyondlgtm", "--keep-vars",
 ]);
