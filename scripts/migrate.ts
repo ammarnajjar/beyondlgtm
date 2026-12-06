@@ -15,14 +15,11 @@ console.log("Connecting to Turso...");
 console.log("DATABASE_URL:", url.replace(/\/\/([^/]+)@/, "//***@"));
 console.log("TURSO_AUTH_TOKEN set:", authToken ? "yes" : "no");
 
-if (!authToken) {
-  console.error("ERROR: TURSO_AUTH_TOKEN not set but DATABASE_URL is a remote libsql:// URL");
-  process.exit(1);
-}
+const isRemote = url.startsWith("libsql://") || url.startsWith("turso://");
 
 const db = createClient({
   url,
-  authToken,
+  ...(isRemote && authToken ? { authToken } : {}),
 });
 
 // Read the SQL migration file
