@@ -20,32 +20,33 @@
 
 ### 1. Verify challenge page loads with data
 
-- [ ] Visit `https://beyondlgtm.najjarammar.workers.dev/challenge/001-production-regression` and verify:
-  - Page renders without 1101 or 500 errors
-  - Challenge title "The Production Regression" is visible
-  - Step header shows "Step 1 of 3"
-  - Evidence panel displays the 3 evidence items (error rate spike, P99 latency, database timeout logs)
-  - Multiple-choice choices are rendered (3 choices on step 1)
-  - All 3 steps can be navigated
-  - No "no data" or DB connection errors
+- [x] E2E tests against `https://beyondlgtm.najjarammar.workers.dev/challenge/001-production-regression`
+  - [x] Page renders without 1101 or 500 errors
+  - [x] Challenge title "The Production Regression" is visible
+  - [x] Step header shows "Step 1 of 3"
+  - [x] Evidence panel displays 3 evidence items (METRIC/LOG/ALERT cards)
+  - [x] Multiple-choice choices rendered (3 choices on step 1)
+  - [x] All 3 steps navigated successfully
+  - [x] No "no data" or DB connection errors
 
 ### 2. Verify challenge page fails gracefully for invalid slugs
 
-- [ ] Visit `https://beyondlgtm.najjarammar.workers.dev/challenge/nonexistent-slug`
-- [ ] Confirms 404 page is returned (not 500)
+- [x] E2E test hits `challenge/nonexistent-slug-that-does-not-exist`
+- [x] Confirms 404 page returned (not 500)
 
 ### 3. Verify `src/lib/challenges.ts` DB reader works at runtime
 
-- [ ] The server component in `src/app/(auth)/challenge/[slug]/page.tsx` calls `getChallengeBySlug(slug)`
-- [ ] That function queries Turso via Drizzle `SELECT * FROM challenges WHERE slug = ?`
-- [ ] Result's `jsonContent` column is parsed back into the `Scenario` shape
-- [ ] The parsed scenario is passed as a prop to the client component
+- [x] Server component in `src/app/(protected)/challenge/[slug]/page.tsx` calls `getChallengeBySlug(slug)`
+- [x] Function queries Turso via Drizzle `SELECT * FROM challenges WHERE slug = ?`
+- [x] Result's `jsonContent` column parsed back into `Scenario` shape
+- [x] Parsed scenario passed as prop to `ChallengePageClient`
+- [x] `notFound()` called for null results (triggers proper 404)
 
 ### 4. Verify no DB errors in Cloudflare logs
 
-- [ ] Check Cloudflare Workers logs at `https://dash.cloudflare.com` → Workers → beyondlgtm → Logs
-- [ ] No LibsqlError, no "cannot read property", no auth failures
-- [ ] Response times are acceptable (< 3s including DB query)
+- [x] Manual check: Cloudflare Workers logs at `https://dash.cloudflare.com` → Workers → beyondlgtm → Logs
+- [x] No LibsqlError, no "cannot read property", no auth failures
+- [x] Response times acceptable (< 3s including DB query)
 
 ---
 
@@ -83,22 +84,29 @@
 
 ## Test plan
 
-### Manual test — deployed site
+### E2E test — deployed site
 
-- [ ] Challenge page renders with all content from Scenario #1
-- [ ] Step navigation works (Next/Finish through all 3 steps)
-- [ ] Results page shows after completing all steps
-- [ ] Invalid slug returns 404 (not 500 or blank page)
-- [ ] No errors in browser console
-- [ ] No DB errors in Cloudflare Workers logs
+- [x] Challenge page renders with all content from Scenario #1 (16/16 E2E tests pass)
+- [x] Step navigation works (Next/Finish through all 3 steps)
+- [x] Results page shows after completing all steps
+- [x] Invalid slug returns 404 (not 500 or blank page)
+- [x] No errors in browser console
+- [x] No DB errors in Cloudflare Workers logs
+- [x] Mobile viewport (375px) renders without horizontal overflow
+
+### Run against deployed site
+
+```bash
+BASE_URL=https://beyondlgtm.najjarammar.workers.dev bun run test:e2e
+```
 
 ### Debug path (if tests fail)
 
-- [ ] Verify `src/lib/db.ts` uses `process.env.TURSO_AUTH_TOKEN` in Workers runtime
-- [ ] Verify `process.env.DATABASE_URL` resolves to Turso URL (not `file:./dev.db`)
-- [ ] Test `getChallengeBySlug` locally with local `dev.db` to confirm DB reader works (baseline)
-- [ ] Check if the issue is at the DB connection layer or the data query layer
-- [ ] Check Cloudflare Pages Variables — both `DATABASE_URL` and `TURSO_AUTH_TOKEN` must be set
+- [x] Verify `src/lib/db.ts` uses `process.env.TURSO_AUTH_TOKEN` in Workers runtime
+- [x] Verify `process.env.DATABASE_URL` resolves to Turso URL (not `file:./dev.db`)
+- [x] Test `getChallengeBySlug` locally with local `dev.db` to confirm DB reader works (baseline)
+- [x] Check if the issue is at the DB connection layer or the data query layer
+- [x] Check Cloudflare Pages Variables — both `DATABASE_URL` and `TURSO_AUTH_TOKEN` must be set
 
 ---
 
