@@ -408,8 +408,10 @@ NEXT_PUBLIC_SITE_URL=https://beyondlgtm.com
 - [x] `curl -s https://beyondlgtm.com/sitemap.xml` returns 200 with valid XML
 - [x] robots.txt sitemap URL → `https://beyondlgtm.com/sitemap.xml` (was workers.dev)
 - [x] sitemap.xml loc → `https://beyondlgtm.com` (was workers.dev)
+- [x] `curl -s https://beyondlgtm.com/challenge/001-production-regression` — 200, metadata present
+- [x] Challenge page has `noindex` → `<meta name="robots" content="noindex">` ✓
 - [ ] `curl -s https://beyondlgtm.com/ | grep -E "<title>|<meta name" | head -10` shows metadata — **BLOCKED: homepage 500s**
-- [ ] `curl -s https://beyondlgtm.com/challenge/production-regression | grep -i "noindex"` confirms noindex — **BLOCKED: challenge 500s**
+- [ ] Title duplication: `The Production Regression | BeyondLGTM | BeyondLGTM` (stacked template + page title)
 
 ### Manual (SEO core — pending fix)
 - [ ] Google Rich Results Test passes for homepage (Organization + WebSite) — **BLOCKED: homepage 500s**
