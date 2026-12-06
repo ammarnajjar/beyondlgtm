@@ -5,6 +5,9 @@
 
 const env = { ...Bun.env };
 
+const branch = process.env.CF_PAGES_BRANCH ?? process.env.GITHUB_HEAD_REF ?? "main";
+const workerName = branch === "main" ? "beyondlgtm" : `${branch.replace(/\//g, "-")}-beyondlgtm`;
+
 function step(name: string, cmd: string[], opts?: Bun.SpawnOptions): Bun.ExitContext {
   console.log(`\n>>> ${name}`);
   const result = Bun.spawnSync(cmd, { env, stdout: "inherit", stderr: "inherit", ...opts });
@@ -19,5 +22,5 @@ const r1 = step("Migrating database", ["bun", "scripts/migrate.ts"]);
 const r2 = step("Seeding scenarios", ["bun", "scripts/seed-scenarios.ts"]);
 const r3 = step("Building for Cloudflare", ["bun", "x", "opennextjs-cloudflare", "build"]);
 step("Deploying to Cloudflare Workers", [
-  "bun", "x", "opennextjs-cloudflare", "deploy", "--keep-vars",
+  "bun", "x", "opennextjs-cloudflare", "deploy", `--name=${workerName}`, "--keep-vars",
 ]);
