@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { getChallengeBySlug } from "@/lib/challenges";
 import { ChallengePageClient } from "./challenge-page-client";
 
-export const instant = false;
+// PPR disabled for Cloudflare Workers compatibility
+export const dynamic = "force-dynamic";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
