@@ -1,6 +1,7 @@
 // Deploy script: migrations -> seed -> build -> deploy
 // Uses --keep-vars to preserve Cloudflare dashboard env vars (wrangler wipes them by default).
-// Uses wrangler preview for feature branches (creates isolated preview env).
+// Uses --autoconfig false to bypass OpenNext detection (wrangler would call opennextjs-cloudflare deploy).
+// Uses wrangler preview for feature branches (isolated preview env).
 // Uses wrangler deploy for main branch (production).
 
 const env = { ...Bun.env };
@@ -24,10 +25,10 @@ step("Building for Cloudflare", ["bun", "x", "opennextjs-cloudflare", "build"]);
 
 if (isMain) {
   step("Deploying to Cloudflare Workers (production)", [
-    "bun", "x", "wrangler", "deploy", "--keep-vars",
+    "bun", "x", "wrangler", "deploy", "--autoconfig", "false", "--keep-vars",
   ]);
 } else {
   step("Deploying to Cloudflare Workers (preview)", [
-    "bun", "x", "wrangler", "preview", "--keep-vars",
+    "bun", "x", "wrangler", "preview", "--autoconfig", "false", "--keep-vars",
   ]);
 }
