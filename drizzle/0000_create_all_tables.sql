@@ -1,16 +1,11 @@
--- Full database schema for Turso.
--- Generated: 2026-12-06
--- Idempotent: safe to run multiple times.
--- Uses single user table from Better Auth (text id, name, email, etc).
-
 CREATE TABLE IF NOT EXISTS `user` (
 	`id` text PRIMARY KEY NOT NULL,
 	`name` text NOT NULL,
 	`email` text NOT NULL,
 	`email_verified` integer DEFAULT false NOT NULL,
 	`image` text,
-	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
-	`updated_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL
+	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
+	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS `user_email_unique` ON `user` (`email`);
 
@@ -26,8 +21,8 @@ CREATE TABLE IF NOT EXISTS `account` (
 	`refresh_token_expires_at` integer,
 	`scope` text,
 	`password` text,
-	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
-	`updated_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
+	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
+	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE cascade
 );
 CREATE INDEX IF NOT EXISTS `account_userId_idx` ON `account` (`user_id`);
@@ -36,8 +31,8 @@ CREATE TABLE IF NOT EXISTS `session` (
 	`id` text PRIMARY KEY NOT NULL,
 	`expires_at` integer NOT NULL,
 	`token` text NOT NULL,
-	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
-	`updated_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
+	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
+	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
 	`ip_address` text,
 	`user_agent` text,
 	`user_id` text NOT NULL,
@@ -51,8 +46,8 @@ CREATE TABLE IF NOT EXISTS `verification` (
 	`identifier` text NOT NULL,
 	`value` text NOT NULL,
 	`expires_at` integer NOT NULL,
-	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
-	`updated_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL
+	`created_at` integer DEFAULT (unixepoch() * 1000) NOT NULL,
+	`updated_at` integer DEFAULT (unixepoch() * 1000) NOT NULL
 );
 CREATE INDEX IF NOT EXISTS `verification_identifier_idx` ON `verification` (`identifier`);
 
@@ -75,7 +70,7 @@ CREATE TABLE IF NOT EXISTS `challenges` (
 	`course_id` integer NOT NULL,
 	`level_number` integer NOT NULL,
 	`json_content` text NOT NULL,
-	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
+	`created_at` integer DEFAULT (cast(unixepoch() * 1000 as integer)) NOT NULL,
 	FOREIGN KEY (`course_id`) REFERENCES `courses`(`id`) ON UPDATE no action ON DELETE no action
 );
 CREATE UNIQUE INDEX IF NOT EXISTS `challenges_slug_unique` ON `challenges` (`slug`);
@@ -87,7 +82,7 @@ CREATE TABLE IF NOT EXISTS `packs` (
 	`price` integer NOT NULL,
 	`stripe_mp_product_id` text,
 	`courses_included` text,
-	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL
+	`created_at` integer DEFAULT (cast(unixepoch() * 1000 as integer)) NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS `packs_slug_unique` ON `packs` (`slug`);
 
@@ -95,7 +90,7 @@ CREATE TABLE IF NOT EXISTS `user_sessions` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`user_id` text NOT NULL,
 	`challenge_id` integer,
-	`started_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
+	`started_at` integer DEFAULT (cast(unixepoch() * 1000 as integer)) NOT NULL,
 	`completed_at` integer,
 	`total_score` integer DEFAULT 0 NOT NULL,
 	`steps_completed` integer DEFAULT 0 NOT NULL,
@@ -107,9 +102,9 @@ CREATE TABLE IF NOT EXISTS `user_packs` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`user_id` text NOT NULL,
 	`pack_id` integer NOT NULL,
-	`purchased_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
+	`purchased_at` integer DEFAULT (cast(unixepoch() * 1000 as integer)) NOT NULL,
 	`expires_at` integer,
-	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
+	`created_at` integer DEFAULT (cast(unixepoch() * 1000 as integer)) NOT NULL,
 	FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`pack_id`) REFERENCES `packs`(`id`) ON UPDATE no action ON DELETE no action
 );
@@ -122,7 +117,7 @@ CREATE TABLE IF NOT EXISTS `user_step_responses` (
 	`analysis_text` text,
 	`ai_score` integer,
 	`ai_feedback` text,
-	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
+	`created_at` integer DEFAULT (cast(unixepoch() * 1000 as integer)) NOT NULL,
 	FOREIGN KEY (`session_id`) REFERENCES `user_sessions`(`id`) ON UPDATE no action ON DELETE no action
 );
 

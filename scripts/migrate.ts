@@ -42,17 +42,20 @@ const statements = sql
 
 console.log(`Executing ${statements.length} statements...`);
 
-for (const stmt of statements) {
+for (let i = 0; i < statements.length; i++) {
+  const stmt = statements[i];
   if (stmt.startsWith("--") || stmt.startsWith("/*")) continue;
   try {
     await db.execute(stmt);
+    console.log(`  [${i + 1}] OK: ${stmt.substring(0, 70).replace(/\s+/g, " ").trim()}...`);
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     // Ignore "already exists" errors (idempotent)
-    if (msg.includes("already exists") || msg.includes("already exists")) {
-      console.log(`  SKIP (exists): ${stmt.substring(0, 60)}...`);
+    if (msg.toLowerCase().includes("already exists")) {
+      console.log(`  [${i + 1}] SKIP: ${stmt.substring(0, 70).replace(/\s+/g, " ").trim()}...`);
     } else {
-      console.error(`  FAIL: ${stmt.substring(0, 80)}...`);
+      console.error(`  [${i + 1}] FAIL: ${stmt.substring(0, 70).replace(/\s+/g, " ").trim()}...`);
+      console.error(`  Full stmt: ${stmt}`);
       console.error(`  Error: ${msg}`);
       await db.close();
       process.exit(1);
