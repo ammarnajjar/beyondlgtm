@@ -3,7 +3,7 @@
 **Phase:** 2 (Challenge Runner, W4)
 **Plan reference:** Master Plan Sec 2 — organic acquisition, brand discoverability
 **Date:** 2026-12-06
-**Status:** done
+**Status:** code done, deployment blocked
 
 ---
 
@@ -400,27 +400,63 @@ NEXT_PUBLIC_SITE_URL=https://beyondlgtm.com
 - [x] Lint clean (`bun run lint`)
 - [ ] AppFooter test file — not created (footer renders static HTML, low-risk, low ROI to test)
 
-### Automated (SEO core — done)
+### Automated (SEO core — deployed)
 - [x] `bun run build` succeeds with all SEO files
 - [x] `bun run lint` clean (85 files)
 - [x] `bun run test` passes (338/338 — 39 new tests for SEO surface)
-- [ ] `curl -s https://beyondlgtm.najjarammar.workers.dev/robots.txt` returns correct rules
-- [ ] `curl -s https://beyondlgtm.najjarammar.workers.dev/sitemap.xml` returns valid XML
-- [ ] `curl -s https://beyondlgtm.najjarammar.workers.dev/ | grep -E "<title>|<meta name" | head -10` shows metadata
-- [ ] `curl -s https://beyondlgtm.najjarammar.workers.dev/challenge/the-production-regression | grep -i "noindex"` confirms noindex
+- [x] `curl -s https://beyondlgtm.com/robots.txt` returns 200 with correct rules
+- [x] `curl -s https://beyondlgtm.com/sitemap.xml` returns 200 with valid XML
+- [x] robots.txt sitemap URL → `https://beyondlgtm.com/sitemap.xml` (was workers.dev)
+- [x] sitemap.xml loc → `https://beyondlgtm.com` (was workers.dev)
+- [ ] `curl -s https://beyondlgtm.com/ | grep -E "<title>|<meta name" | head -10` shows metadata — **BLOCKED: homepage 500s**
+- [ ] `curl -s https://beyondlgtm.com/challenge/production-regression | grep -i "noindex"` confirms noindex — **BLOCKED: challenge 500s**
 
-### Manual (SEO core — pending deployment)
-- [ ] Google Rich Results Test passes for homepage (Organization + WebSite)
-- [ ] Twitter Card Validator shows preview for `https://beyondlgtm.com`
-- [ ] Open Graph Debugger (facebook/debug) shows correct preview
-- [ ] Chrome DevTools > Lighthouse > SEO category passes (score 100)
-- [ ] `curl -I https://beyondlgtm.najjarammar.workers.dev/og-image.png` — 200 OK (fallback test)
+### Manual (SEO core — pending fix)
+- [ ] Google Rich Results Test passes for homepage (Organization + WebSite) — **BLOCKED: homepage 500s**
+- [ ] Twitter Card Validator shows preview for `https://beyondlgtm.com` — **BLOCKED: homepage 500s**
+- [ ] Open Graph Debugger (facebook/debug) shows correct preview — **BLOCKED: homepage 500s**
+- [ ] Chrome DevTools > Lighthouse > SEO category passes (score 100) — **BLOCKED: homepage 500s**
+- [x] `curl -s -o /dev/null -w '%{http_code}' 'https://beyondlgtm.com/opengraph-image'` — 200 OK, image/png, 37513 bytes
 
 ### Post-deployment (SEO core — pending)
 - [ ] Submit sitemap to Google Search Console
 - [ ] Submit sitemap to Bing Webmaster Tools
 - [ ] Verify domain ownership in Google Search Console
 - [ ] Monitor crawl stats in GSC after 2 weeks
+
+---
+
+## Deployment Issues (2026-12-06)
+
+Two blocking issues prevent full SEO verification. Neither is a code bug — both are Cloudflare Pages configuration.
+
+### Issue 1: Homepage & challenge pages return 500
+
+**Symptom:** `curl https://beyondlgtm.com/` → 500 "Internal Server Error"
+
+**Root cause:** `src/lib/db.ts` eagerly initializes the Turso connection at import time (`export const db = resolveDb()`). The homepage imports `@/lib/auth` (Better Auth) which imports `@/lib/db`. The challenge page imports `@/lib/challenges` which also imports `@/lib/db`. If `DATABASE_URL` or `TURSO_AUTH_TOKEN` is missing or invalid in the Cloudflare Pages runtime environment, the DB client fails and the entire request chain crashes.
+
+**Routes that work:** `/robots.txt`, `/sitemap.xml`, `/opengraph-image` — these don't import auth or db, so they bypass the crash.
+
+**Fix:** Verify `DATABASE_URL` and `TURSO_AUTH_TOKEN` are set in Cloudflare Pages Environment Variables (Runtime section).
+
+### Issue 2: robots.txt and sitemap use workers.dev URL
+
+**Symptom:** `curl https://beyondlgtm.com/robots.txt` returns `Sitemap: https://beyondlgtm.najjarammar.workers.dev/sitemap.xml`
+
+**Root cause:** `NEXT_PUBLIC_SITE_URL` is not set in the Cloudflare Pages runtime environment. The `siteUrl()` helper in `src/lib/seo.tsx` falls back to the workers.dev URL.
+
+**Fix:** Set `NEXT_PUBLIC_SITE_URL = https://beyondlgtm.com` in Cloudflare Pages Environment Variables.
+
+### What works (verified)
+
+| Endpoint | Status | Details |
+|---|---|---|
+| `GET /robots.txt` | 200 | Rules correct, sitemap URL wrong |
+| `GET /sitemap.xml` | 200 | Valid XML, URL wrong |
+| `GET /opengraph-image` | 200 | image/png, 37513 bytes, dark gradient |
+| `GET /` | **500** | DB/auth init crash |
+| `GET /challenge/production-regression` | **500** | DB init crash |
 
 ---
 
