@@ -1,8 +1,40 @@
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { AppFooter } from "@/components/AppFooter";
 import { auth } from "@/lib/auth";
+import type { JsonLdOrganization, JsonLdWebSite } from "@/lib/seo";
+import { JsonLd, siteUrl } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Engineering Judgment Practice — Interactive Technical Challenges",
+  description:
+    "BeyondLGTM helps practicing engineers sharpen their decision-making " +
+    "with realistic, interactive technical scenarios. Incident response, " +
+    "debugging, and architecture challenges designed by senior engineers.",
+  alternates: {
+    canonical: "/",
+  },
+};
+
+const organizationData: JsonLdOrganization = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "BeyondLGTM",
+  url: siteUrl(),
+  logo: "/icon-512.png",
+  sameAs: [],
+  description: "Engineering judgment practice through realistic technical challenges.",
+};
+
+const websiteData: JsonLdWebSite = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "BeyondLGTM",
+  url: siteUrl(),
+};
 
 export default async function Home() {
   const cookieStore = await cookies();
@@ -18,7 +50,7 @@ export default async function Home() {
   }
 
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 font-sans dark:bg-black">
       <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-center py-32 px-6 sm:px-16 text-center">
         <h1 className="text-4xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-5xl">
           BeyondLGTM
@@ -33,6 +65,9 @@ export default async function Home() {
           Sign in
         </a>
       </main>
+      <AppFooter />
+      <JsonLd data={organizationData} />
+      <JsonLd data={websiteData} />
     </div>
   );
 }

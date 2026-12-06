@@ -25,5 +25,21 @@
 	],
 	"images": {
 		"binding": "IMAGES"
+	},
+	// Previews do NOT inherit the Worker's dashboard vars, secrets, or bindings.
+	// Non-secret values the app needs go in "previews.vars".
+	// Secrets must be set once on the Preview Base configuration, for example:
+	//   bun x wrangler preview base-config secret put DATABASE_URL
+	//   bun x wrangler preview base-config secret put BETTER_AUTH_SECRET
+	"previews": {
+		"services": [
+			{
+				"binding": "WORKER_SELF_REFERENCE",
+				"service": "beyondlgtm"
+			}
+		],
+		"images": {
+			"binding": "IMAGES"
+		}
 	}
 }

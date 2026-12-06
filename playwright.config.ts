@@ -12,7 +12,7 @@ export default defineConfig({
   workers: 1,
   reporter: "html",
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL: process.env.BASE_URL ?? "http://localhost:3000",
     trace: "on-first-retry",
     screenshot: "only-on-failure",
     actionTimeout: 5_000,
@@ -24,10 +24,12 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
   ],
-  webServer: {
-    command: "bun run dev",
-    url: "http://localhost:3000",
-    reuseExistingServer: !process.env.CI,
-    stdout: "pipe",
-  },
+  webServer: process.env.BASE_URL
+    ? undefined // deployed site — no local server needed
+    : {
+        command: "bun run dev",
+        url: "http://localhost:3000",
+        reuseExistingServer: !process.env.CI,
+        stdout: "pipe",
+      },
 });

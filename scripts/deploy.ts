@@ -1,17 +1,37 @@
-// Deploy script: migrations -> seed -> build -> deploy
+// Production deploy script: migrations -> seed -> build -> deploy
 // Uses --keep-vars to preserve Cloudflare dashboard env vars (wrangler wipes them by default).
-// Using Bun.spawn for wrangler instead of importing from @opennextjs/cloudflare source
-// because Bun does not resolve those ESM paths reliably in the CI environment.
+// Uses --autoconfig false to bypass OpenNext detection (wrangler would call opennextjs-cloudflare deploy).
+// Preview branches are handled by `bun run deploy:preview` (wrangler preview), not this script.
 
-const r1 = await Bun.spawnSync(["bun", "scripts/migrate.ts"], { env: { ...Bun.env } });
-if (r1.exitCode !== 0) process.exit(1);
+const env = { ...Bun.env };
 
-const r2 = await Bun.spawnSync(["bun", "scripts/seed-scenarios.ts"], { env: { ...Bun.env } });
-if (r2.exitCode !== 0) process.exit(1);
+function step(name: string, cmd: string[], opts?: Bun.SpawnOptions): Bun.ExitContext {
+  console.log(`\n>>> ${name}`);
+  const result = Bun.spawnSync(cmd, { env, stdout: "inherit", stderr: "inherit", ...opts });
+  if (result.exitCode !== 0) {
+    console.error(`\n!!! ${name} failed (exit code ${result.exitCode})`);
+    process.exit(1);
+  }
+  return result;
+}
 
-const r3 = await Bun.spawnSync(["bun", "x", "opennextjs-cloudflare", "build"], { env: { ...Bun.env } });
-if (r3.exitCode !== 0) process.exit(1);
+// Workers Builds sets WORKERS_CI_BRANCH. CF_PAGES_* only exists on Pages.
+const branch =
+  process.env.WORKERS_CI_BRANCH ??
+  process.env.CF_PAGES_BRANCH ??
+  process.env.GITHUB_HEAD_REF ??
+  "main";
 
-// Deploy with --keep-vars to preserve existing dashboard env vars
-const r4 = await Bun.spawnSync(["bun", "x", "opennextjs-cloudflare", "deploy", "--", "--keep-vars"], { env: { ...Bun.env } });
-process.exit(r4.exitCode);
+if (branch !== "main") {
+  console.error(
+    `Branch "${branch}" is not the production branch. Use "bun run deploy:preview" (wrangler preview) for preview builds.`,
+  );
+  process.exit(1);
+}
+
+step("Migrating database", ["bun", "scripts/migrate.ts"]);
+step("Seeding scenarios", ["bun", "scripts/seed-scenarios.ts"]);
+step("Building for Cloudflare", ["bun", "x", "opennextjs-cloudflare", "build"]);
+step("Deploying to Cloudflare Workers (production)", [
+  "bun", "x", "wrangler", "deploy", "--autoconfig", "false", "--keep-vars",
+]);

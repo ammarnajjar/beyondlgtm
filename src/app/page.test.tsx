@@ -19,6 +19,37 @@ vi.mock("@/lib/auth", () => ({
   },
 }));
 
+vi.mock("@/lib/seo", () => ({
+  siteUrl: vi.fn(() => "https://beyondlgtm.com"),
+  JsonLd: ({ data }: { data: unknown }) => (
+    <script type="application/ld+json">{JSON.stringify(data)}</script>
+  ),
+}));
+
+describe("Home page metadata", () => {
+  test("sets title", async () => {
+    const { metadata } = await import("@/app/page");
+    expect(metadata.title).toBe(
+      "Engineering Judgment Practice \u2014 Interactive Technical Challenges",
+    );
+  });
+
+  test("sets description with brand name", async () => {
+    const { metadata } = await import("@/app/page");
+    expect(metadata.description).toContain("BeyondLGTM");
+  });
+
+  test("description mentions incident response", async () => {
+    const { metadata } = await import("@/app/page");
+    expect(metadata.description?.toLowerCase()).toContain("incident response");
+  });
+
+  test("sets canonical URL to root", async () => {
+    const { metadata } = await import("@/app/page");
+    expect(metadata.alternates?.canonical).toBe("/");
+  });
+});
+
 describe("Home page — session redirect", () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -69,7 +100,7 @@ describe("Home page — session redirect", () => {
     const result = await Home.default();
 
     expect(mockRedirect).not.toHaveBeenCalled();
-    expect(result.props.children.props.className).toContain("text-center");
+    expect(result.props.children[0].props.className).toContain("text-center");
   });
 
   test("redirects when session cookie has any session-like name", async () => {
