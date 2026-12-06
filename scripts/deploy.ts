@@ -1,19 +1,11 @@
-import { deployCommand } from "@opennextjs/cloudflare/dist/cli/commands/deploy.js";
-import { buildCommand } from "@opennextjs/cloudflare/dist/cli/commands/build.js";
-import { exitOnWarning } from "@opennextjs/aws/logger.js";
+// Deploy script: migrations -> seed -> build -> deploy
+// Uses --keep-vars to preserve Cloudflare dashboard env vars (wrangler wipes them by default).
+// Using Bun.spawn for wrangler instead of importing from @opennextjs/cloudflare source
+// because Bun does not resolve those ESM paths reliably in the CI environment.
 
-exitOnWarning();
-
-// 1. Run migrations
 await Bun.spawnSync(["bun", "scripts/migrate.ts"], { stdio: "inherit" });
-
-// 2. Seed scenarios
 await Bun.spawnSync(["bun", "scripts/seed-scenarios.ts"], { stdio: "inherit" });
+await Bun.spawnSync(["bun", "x", "opennextjs-cloudflare", "build"], { stdio: "inherit" });
 
-// 3. Build
-await buildCommand({});
-
-// 4. Deploy with --keep-vars to preserve Cloudflare dashboard env vars
-//    wrangler deletes dashboard vars on every deploy by default.
-//    --keep-vars tells wrangler to leave existing dashboard variables untouched.
-await deployCommand({ wranglerArgs: ["--keep-vars"] });
+// Deploy with --keep-vars to preserve existing dashboard env vars
+await Bun.spawnSync(["bun", "x", "opennextjs-cloudflare", "deploy", "--", "--keep-vars"], { stdio: "inherit" });
