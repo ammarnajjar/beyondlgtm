@@ -1,9 +1,40 @@
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AppFooter } from "@/components/AppFooter";
 import { auth } from "@/lib/auth";
+import type { JsonLdOrganization, JsonLdWebSite } from "@/lib/seo";
+import { JsonLd, siteUrl } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Engineering Judgment Practice — Interactive Technical Challenges",
+  description:
+    "BeyondLGTM helps practicing engineers sharpen their decision-making " +
+    "with realistic, interactive technical scenarios. Incident response, " +
+    "debugging, and architecture challenges designed by senior engineers.",
+  alternates: {
+    canonical: "/",
+  },
+};
+
+const organizationData: JsonLdOrganization = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "BeyondLGTM",
+  url: siteUrl(),
+  logo: "/icon-512.png",
+  sameAs: [],
+  description: "Engineering judgment practice through realistic technical challenges.",
+};
+
+const websiteData: JsonLdWebSite = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "BeyondLGTM",
+  url: siteUrl(),
+};
 
 export default async function Home() {
   const cookieStore = await cookies();
@@ -35,6 +66,8 @@ export default async function Home() {
         </a>
       </main>
       <AppFooter />
+      <JsonLd data={organizationData} />
+      <JsonLd data={websiteData} />
     </div>
   );
 }

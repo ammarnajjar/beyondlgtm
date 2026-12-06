@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getChallengeBySlug } from "@/lib/challenges";
+import type { JsonLdCourse } from "@/lib/seo";
+import { JsonLd } from "@/lib/seo";
 import { ChallengePageClient } from "./challenge-page-client";
 
 // PPR disabled for Cloudflare Workers compatibility
@@ -28,5 +30,22 @@ export default async function ChallengePage({ params }: PageProps) {
   if (!scenario) {
     notFound();
   }
-  return <ChallengePageClient scenario={scenario} />;
+  const courseData: JsonLdCourse = {
+    "@context": "https://schema.org",
+    "@type": "Course",
+    name: scenario.title,
+    description: `Engineering judgment challenge: ${scenario.category} (${scenario.difficulty}). Practice with realistic technical scenarios.`,
+    provider: {
+      "@type": "Organization",
+      name: "BeyondLGTM",
+    },
+    courseMode: "self-paced",
+    educationalLevel: scenario.difficulty === "senior" ? "Upper-Intermediate" : "Intermediate",
+  };
+  return (
+    <>
+      <ChallengePageClient scenario={scenario} />
+      <JsonLd data={courseData} />
+    </>
+  );
 }
