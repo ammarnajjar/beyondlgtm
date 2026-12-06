@@ -1,220 +1,144 @@
-import { relations, sql } from "drizzle-orm";
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sqliteTable, AnySQLiteColumn, index, foreignKey, text, integer, uniqueIndex, primaryKey } from "drizzle-orm/sqlite-core"
+  import { sql } from "drizzle-orm"
 
-// ── Identity (Better Auth) ────────────────────────────────────────────
+export const account = sqliteTable("account", {
+	id: text().primaryKey().notNull(),
+	accountId: text("account_id").notNull(),
+	providerId: text("provider_id").notNull(),
+	userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" } ),
+	accessToken: text("access_token"),
+	refreshToken: text("refresh_token"),
+	idToken: text("id_token"),
+	accessTokenExpiresAt: integer("access_token_expires_at"),
+	refreshTokenExpiresAt: integer("refresh_token_expires_at"),
+	scope: text(),
+	password: text(),
+	createdAt: integer("created_at").default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`).notNull(),
+	updatedAt: integer("updated_at").default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`).notNull(),
+},
+(table) => [
+	index("account_userId_idx").on(table.userId),
+]);
 
-export const authUser = sqliteTable("user", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  emailVerified: integer("email_verified", { mode: "boolean" }).default(false).notNull(),
-  image: text("image"),
-  createdAt: integer("created_at", { mode: "timestamp_ms" })
-    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-    .notNull(),
-  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
-    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-    .$onUpdate(() => new Date())
-    .notNull(),
-});
+export const session = sqliteTable("session", {
+	id: text().primaryKey().notNull(),
+	expiresAt: integer("expires_at").notNull(),
+	token: text().notNull(),
+	createdAt: integer("created_at").default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`).notNull(),
+	updatedAt: integer("updated_at").default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`).notNull(),
+	ipAddress: text("ip_address"),
+	userAgent: text("user_agent"),
+	userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" } ),
+},
+(table) => [
+	index("session_userId_idx").on(table.userId),
+	uniqueIndex("session_token_unique").on(table.token),
+]);
 
-export const authSession = sqliteTable(
-  "session",
-  {
-    id: text("id").primaryKey(),
-    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
-    token: text("token").notNull().unique(),
-    createdAt: integer("created_at", { mode: "timestamp_ms" })
-      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-      .notNull(),
-    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
-      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-      .$onUpdate(() => new Date())
-      .notNull(),
-    ipAddress: text("ip_address"),
-    userAgent: text("user_agent"),
-    userId: text("user_id")
-      .notNull()
-      .references(() => authUser.id, { onDelete: "cascade" }),
-  },
-  (t) => [index("session_userId_idx").on(t.userId)],
-);
+export const user = sqliteTable("user", {
+	id: text().primaryKey().notNull(),
+	name: text().notNull(),
+	email: text().notNull(),
+	emailVerified: integer("email_verified").default(false).notNull(),
+	image: text(),
+	createdAt: integer("created_at").default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`).notNull(),
+	updatedAt: integer("updated_at").default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`).notNull(),
+},
+(table) => [
+	uniqueIndex("user_email_unique").on(table.email),
+]);
 
-export const authAccount = sqliteTable(
-  "account",
-  {
-    id: text("id").primaryKey(),
-    accountId: text("account_id").notNull(),
-    providerId: text("provider_id").notNull(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => authUser.id, { onDelete: "cascade" }),
-    accessToken: text("access_token"),
-    refreshToken: text("refresh_token"),
-    idToken: text("id_token"),
-    accessTokenExpiresAt: integer("access_token_expires_at", { mode: "timestamp_ms" }),
-    refreshTokenExpiresAt: integer("refresh_token_expires_at", { mode: "timestamp_ms" }),
-    scope: text("scope"),
-    password: text("password"),
-    createdAt: integer("created_at", { mode: "timestamp_ms" })
-      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-      .notNull(),
-    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
-      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-      .$onUpdate(() => new Date())
-      .notNull(),
-  },
-  (t) => [index("account_userId_idx").on(t.userId)],
-);
-
-export const authVerification = sqliteTable(
-  "verification",
-  {
-    id: text("id").primaryKey(),
-    identifier: text("identifier").notNull(),
-    value: text("value").notNull(),
-    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
-    createdAt: integer("created_at", { mode: "timestamp_ms" })
-      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-      .notNull(),
-    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
-      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-      .$onUpdate(() => new Date())
-      .notNull(),
-  },
-  (t) => [index("verification_identifier_idx").on(t.identifier)],
-);
-
-export const authUserRelations = relations(authUser, ({ many }) => ({
-  sessions: many(authSession),
-  accounts: many(authAccount),
-}));
-
-export const authSessionRelations = relations(authSession, ({ one }) => ({
-  user: one(authUser, {
-    fields: [authSession.userId],
-    references: [authUser.id],
-  }),
-}));
-
-export const authAccountRelations = relations(authAccount, ({ one }) => ({
-  user: one(authUser, {
-    fields: [authAccount.userId],
-    references: [authUser.id],
-  }),
-}));
-
-export const user = authUser;
-export const session = authSession;
-export const account = authAccount;
-export const verification = authVerification;
-
-// ── Content ───────────────────────────────────────────────────────────
-
-export const courses = sqliteTable("courses", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  slug: text("slug").notNull().unique(),
-  title: text("title").notNull(),
-  description: text("description"),
-  sortOrder: integer("sort_order").notNull(),
-  isFree: integer("is_free", { mode: "boolean" }).notNull().default(false),
-});
+export const verification = sqliteTable("verification", {
+	id: text().primaryKey().notNull(),
+	identifier: text().notNull(),
+	value: text().notNull(),
+	expiresAt: integer("expires_at").notNull(),
+	createdAt: integer("created_at").default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`).notNull(),
+	updatedAt: integer("updated_at").default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`).notNull(),
+},
+(table) => [
+	index("verification_identifier_idx").on(table.identifier),
+]);
 
 export const challenges = sqliteTable("challenges", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  slug: text("slug").notNull().unique(),
-  title: text("title").notNull(),
-  category: text("category").notNull(),
-  difficulty: text("difficulty").notNull(),
-  courseId: integer("course_id")
-    .notNull()
-    .references(() => courses.id),
-  levelNumber: integer("level_number").notNull(),
-  jsonContent: text("json_content").notNull(),
-  createdAt: integer("created_at", { mode: "timestamp_ms" })
-    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-    .notNull(),
+	id: integer().primaryKey({ autoIncrement: true }).notNull(),
+	slug: text().notNull(),
+	title: text().notNull(),
+	category: text().notNull(),
+	difficulty: text().notNull(),
+	courseId: integer("course_id").notNull().references(() => courses.id),
+	levelNumber: integer("level_number").notNull(),
+	jsonContent: text("json_content").notNull(),
+	createdAt: integer("created_at").default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`).notNull(),
+},
+(table) => [
+	uniqueIndex("challenges_slug_unique").on(table.slug),
+]);
+
+export const courses = sqliteTable("courses", {
+	id: integer().primaryKey({ autoIncrement: true }).notNull(),
+	slug: text().notNull(),
+	title: text().notNull(),
+	description: text(),
+	sortOrder: integer("sort_order").notNull(),
+	isFree: integer("is_free").default(false).notNull(),
+},
+(table) => [
+	uniqueIndex("courses_slug_unique").on(table.slug),
+]);
+
+export const packs = sqliteTable("packs", {
+	id: integer().primaryKey({ autoIncrement: true }).notNull(),
+	slug: text().notNull(),
+	title: text().notNull(),
+	price: integer().notNull(),
+	stripeMpProductId: text("stripe_mp_product_id"),
+	coursesIncluded: text("courses_included"),
+	createdAt: integer("created_at").default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`).notNull(),
+},
+(table) => [
+	uniqueIndex("packs_slug_unique").on(table.slug),
+]);
+
+export const userPacks = sqliteTable("user_packs", {
+	id: integer().primaryKey({ autoIncrement: true }).notNull(),
+	userId: text("user_id").notNull().references(() => user.id),
+	packId: integer("pack_id").notNull().references(() => packs.id),
+	purchasedAt: integer("purchased_at").default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`).notNull(),
+	expiresAt: integer("expires_at"),
+	createdAt: integer("created_at").default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`).notNull(),
 });
 
-// ── Session ───────────────────────────────────────────────────────────
+export const userProgress = sqliteTable("user_progress", {
+	userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" } ),
+	challengeId: integer("challenge_id").notNull().references(() => challenges.id, { onDelete: "cascade" } ),
+	completed: integer().default(false).notNull(),
+	unlocked: integer().default(false).notNull(),
+	score: integer(),
+	completedAt: integer("completed_at"),
+},
+(table) => [
+	primaryKey({ columns: [table.userId, table.challengeId], name: "user_progress_user_id_challenge_id_pk"})
+]);
 
 export const userSessions = sqliteTable("user_sessions", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  userId: text("user_id")
-    .notNull()
-    .references(() => authUser.id),
-  challengeId: integer("challenge_id").references(() => challenges.id),
-  startedAt: integer("started_at", { mode: "timestamp_ms" })
-    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-    .notNull(),
-  completedAt: integer("completed_at", { mode: "timestamp_ms" }),
-  totalScore: integer("total_score").notNull().default(0),
-  stepsCompleted: integer("steps_completed").notNull().default(0),
+	id: integer().primaryKey({ autoIncrement: true }).notNull(),
+	userId: text("user_id").notNull().references(() => user.id),
+	challengeId: integer("challenge_id").references(() => challenges.id),
+	startedAt: integer("started_at").default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`).notNull(),
+	completedAt: integer("completed_at"),
+	totalScore: integer("total_score").default(0).notNull(),
+	stepsCompleted: integer("steps_completed").default(0).notNull(),
 });
 
 export const userStepResponses = sqliteTable("user_step_responses", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  sessionId: integer("session_id")
-    .notNull()
-    .references(() => userSessions.id),
-  stepNumber: integer("step_number").notNull(),
-  choiceId: text("choice_id").notNull(),
-  analysisText: text("analysis_text"),
-  aiScore: integer("ai_score"),
-  aiFeedback: text("ai_feedback"),
-  createdAt: integer("created_at", { mode: "timestamp_ms" })
-    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-    .notNull(),
+	id: integer().primaryKey({ autoIncrement: true }).notNull(),
+	sessionId: integer("session_id").notNull().references(() => userSessions.id),
+	stepNumber: integer("step_number").notNull(),
+	choiceId: text("choice_id").notNull(),
+	analysisText: text("analysis_text"),
+	aiScore: integer("ai_score"),
+	aiFeedback: text("ai_feedback"),
+	createdAt: integer("created_at").default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`).notNull(),
 });
 
-// ── Commerce ──────────────────────────────────────────────────────────
-
-export const packs = sqliteTable("packs", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  slug: text("slug").notNull().unique(),
-  title: text("title").notNull(),
-  price: integer("price").notNull(),
-  stripeMpProductId: text("stripe_mp_product_id"),
-  coursesIncluded: text("courses_included"),
-  createdAt: integer("created_at", { mode: "timestamp_ms" })
-    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-    .notNull(),
-});
-
-export const userPacks = sqliteTable("user_packs", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  userId: text("user_id")
-    .notNull()
-    .references(() => authUser.id),
-  packId: integer("pack_id")
-    .notNull()
-    .references(() => packs.id),
-  purchasedAt: integer("purchased_at", { mode: "timestamp_ms" })
-    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-    .notNull(),
-  expiresAt: integer("expires_at", { mode: "timestamp_ms" }),
-  createdAt: integer("created_at", { mode: "timestamp_ms" })
-    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
-    .notNull(),
-});
-
-// ── Progress ──────────────────────────────────────────────────────────
-
-export const userProgress = sqliteTable(
-  "user_progress",
-  {
-    userId: text("user_id")
-      .notNull()
-      .references(() => authUser.id, { onDelete: "cascade" }),
-    challengeId: integer("challenge_id")
-      .notNull()
-      .references(() => challenges.id, { onDelete: "cascade" }),
-    completed: integer("completed", { mode: "boolean" }).notNull().default(false),
-    unlocked: integer("unlocked", { mode: "boolean" }).notNull().default(false),
-    score: integer("score"),
-    completedAt: integer("completed_at", { mode: "timestamp_ms" }),
-  },
-  (t) => ({
-    pk: primaryKey({ columns: [t.userId, t.challengeId] }),
-  }),
-);

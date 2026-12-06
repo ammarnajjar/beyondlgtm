@@ -1,8 +1,8 @@
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 
-let _client: ReturnType<typeof createClient>;
-let _db: ReturnType<typeof drizzle>;
+let _client: ReturnType<typeof createClient> | undefined;
+let _db: ReturnType<typeof drizzle> | undefined;
 
 function getClient(): ReturnType<typeof createClient> {
   if (!_client) {
@@ -22,14 +22,15 @@ function getDb(): ReturnType<typeof drizzle> {
   return _db;
 }
 
-export const db = new Proxy({} as ReturnType<typeof drizzle>, {
-  get(_, prop) {
-    return Reflect.get(getDb(), prop);
-  },
-  set(_, prop, value) {
-    return Reflect.set(getDb(), prop, value);
-  },
-  has(_, prop) {
-    return prop in getDb();
-  },
-});
+let _resolvedDb: ReturnType<typeof drizzle> | null = null;
+
+function resolveDb(): ReturnType<typeof drizzle> {
+  if (!_resolvedDb) {
+    _resolvedDb = getDb();
+  }
+  return _resolvedDb;
+}
+
+// Eagerly resolve on import so that Better Auth's drizzle adapter
+// receives the real Drizzle instance (not a Proxy) for introspection.
+export const db = resolveDb();

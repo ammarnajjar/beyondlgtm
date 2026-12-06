@@ -107,10 +107,10 @@ describe("Login", () => {
       submitForm(container);
 
       await waitFor(() => {
-        expect(fetchSpy).toHaveBeenCalledWith("/api/auth/signin/magic-link", {
+        expect(fetchSpy).toHaveBeenCalledWith("/api/auth/sign-in/magic-link", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: "user@example.com" }),
+          body: JSON.stringify({ email: "user@example.com", callbackURL: "/dashboard" }),
           credentials: "include",
         });
       });
@@ -198,10 +198,10 @@ describe("Login", () => {
       submitForm(container);
 
       await waitFor(() => {
-        expect(fetchSpy).toHaveBeenCalledWith("/api/auth/signin/magic-link", {
+        expect(fetchSpy).toHaveBeenCalledWith("/api/auth/sign-in/magic-link", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: "user+tag@example.com" }),
+          body: JSON.stringify({ email: "user+tag@example.com", callbackURL: "/dashboard" }),
           credentials: "include",
         });
       });
@@ -215,10 +215,10 @@ describe("Login", () => {
       submitForm(container);
 
       await waitFor(() => {
-        expect(fetchSpy).toHaveBeenCalledWith("/api/auth/signin/magic-link", {
+        expect(fetchSpy).toHaveBeenCalledWith("/api/auth/sign-in/magic-link", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: "first.last@example.com" }),
+          body: JSON.stringify({ email: "first.last@example.com", callbackURL: "/dashboard" }),
           credentials: "include",
         });
       });
