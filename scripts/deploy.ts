@@ -1,8 +1,7 @@
 // Deploy script: migrations -> seed -> build -> deploy
 // Uses --keep-vars to preserve Cloudflare dashboard env vars (wrangler wipes them by default).
-
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+// Uses wrangler preview for feature branches (creates isolated preview env).
+// Uses wrangler deploy for main branch (production).
 
 const env = { ...Bun.env };
 
@@ -16,22 +15,19 @@ function step(name: string, cmd: string[], opts?: Bun.SpawnOptions): Bun.ExitCon
   return result;
 }
 
+const branch = process.env.CF_PAGES_BRANCH ?? process.env.GITHUB_HEAD_REF ?? "main";
+const isMain = branch === "main";
+
 const r1 = step("Migrating database", ["bun", "scripts/migrate.ts"]);
 const r2 = step("Seeding scenarios", ["bun", "scripts/seed-scenarios.ts"]);
 step("Building for Cloudflare", ["bun", "x", "opennextjs-cloudflare", "build"]);
 
-// Set worker name from Pages branch env var — MUST be after build (build overwrites wrangler.jsonc)
-// Main → "beyondlgtm", feature branches → "feat-p0-2-beyondlgtm"
-const branch = process.env.CF_PAGES_BRANCH ?? process.env.GITHUB_HEAD_REF ?? "main";
-const workerName = branch === "main" ? "beyondlgtm" : `${branch.replace(/\//g, "-")}-beyondlgtm`;
-
-console.log(`\n>>> Setting worker name: ${workerName} (branch: ${branch})`);
-const wranglerPath = join(process.cwd(), "wrangler.jsonc");
-const wranglerRaw = readFileSync(wranglerPath, "utf-8");
-const updated = wranglerRaw.replace(
-  /("name"\s*:\s*)"[^"]*"/,
-  `$1"${workerName}"`,
-);
-writeFileSync(wranglerPath, updated);
-
-step("Deploying to Cloudflare Workers", ["bun", "x", "wrangler", "deploy", "--keep-vars"]);
+if (isMain) {
+  step("Deploying to Cloudflare Workers (production)", [
+    "bun", "x", "wrangler", "deploy", "--keep-vars",
+  ]);
+} else {
+  step("Deploying to Cloudflare Workers (preview)", [
+    "bun", "x", "wrangler", "preview", "--keep-vars",
+  ]);
+}
