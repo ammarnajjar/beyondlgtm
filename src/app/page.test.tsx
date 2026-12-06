@@ -27,10 +27,10 @@ vi.mock("@/lib/seo", () => ({
 }));
 
 describe("Home page metadata", () => {
-  test("sets title", async () => {
+  test("sets title with | BeyondLGTM suffix", async () => {
     const { metadata } = await import("@/app/page");
     expect(metadata.title).toBe(
-      "Engineering Judgment Practice \u2014 Interactive Technical Challenges",
+      "Engineering Judgment Practice \u2014 Interactive Technical Challenges | BeyondLGTM",
     );
   });
 
