@@ -58,12 +58,20 @@ export default async function Home() {
         <p className="mt-6 max-w-lg text-lg leading-8 text-zinc-600 dark:text-zinc-400">
           Engineering judgment practice through realistic technical challenges.
         </p>
-        <a
-          href="/login"
-          className="mt-8 inline-flex h-12 items-center justify-center rounded-lg bg-primary px-8 text-base font-medium text-primary-foreground transition-colors hover:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
-        >
-          Sign in
-        </a>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
+          <a
+            href="/challenge/001-production-regression"
+            className="inline-flex h-12 items-center justify-center rounded-lg bg-primary px-8 text-base font-medium text-primary-foreground transition-colors hover:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+          >
+            Play a free challenge
+          </a>
+          <a
+            href="/login"
+            className="inline-flex h-12 items-center justify-center rounded-lg border border-zinc-200 bg-white px-8 text-base font-medium text-zinc-900 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:hover:bg-zinc-900"
+          >
+            Sign in
+          </a>
+        </div>
       </main>
       <AppFooter />
       <JsonLd data={organizationData} />
