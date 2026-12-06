@@ -11,6 +11,15 @@
 		"directory": ".open-next/assets",
 		"binding": "ASSETS"
 	},
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    }
+  },
+  "vars": {
+    "BETTER_AUTH_URL": "https://beyondlgtm.com"
+  },
 	"services": [
 		{
 			"binding": "WORKER_SELF_REFERENCE",
